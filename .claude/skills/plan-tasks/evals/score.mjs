@@ -48,12 +48,14 @@ export function scoreOne(caseId, dir) {
   if (!check.ok) fails.push(`check-tasks --final: ${check.problems.slice(0, 3).join("; ") || "failed"}`);
 
   // 2. Size: small enough to review one at a time, not so small that one AC becomes five tasks.
-  const plan = tableRows(section(doc, "Plan at a glance")).filter((row) => /^T\d+$/.test(row[0]));
+  // Only the plan table itself: the "### Rules referenced" table sits in the same section.
+  const planText = (section(doc, "Plan at a glance") ?? "").split(/^### /m)[0];
+  const plan = tableRows(planText).filter((row) => /^T\d+$/.test(row[0]));
   if (plan.length > exp.maxTasks) fails.push(`${plan.length} tasks, over the limit of ${exp.maxTasks} (over-split)`);
   if (plan.length < exp.minTasks) fails.push(`${plan.length} task(s), under ${exp.minTasks} (too big to review in pieces)`);
 
   // 3. Every AC covered.
-  const header = (section(doc, "Plan at a glance") ?? "").split("\n").find((l) => /^\|\s*#\s*\|/.test(l)) ?? "";
+  const header = planText.split("\n").find((l) => /^\|\s*#\s*\|/.test(l)) ?? "";
   const found = header.split("|").slice(1, -1).map((c) => c.trim().toLowerCase()).indexOf("covers");
   const coversCol = found >= 0 ? found : 2;
   const covered = new Set(plan.flatMap((row) => (row[coversCol] ?? "").match(/AC-\d+/g) ?? []));

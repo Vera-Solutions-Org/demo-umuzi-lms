@@ -27,8 +27,10 @@ if (acDoc && !acs.length) r.fail(`no acceptance criteria found in specs/${featur
 const live = acs.filter((a) => !a.withdrawn);
 
 // 1. Plan table and task blocks match.
-const plan = tableRows(section(doc, "Plan at a glance"));
-const planHeader = (section(doc, "Plan at a glance") ?? "").split("\n").find((l) => /^\|\s*#\s*\|/.test(l)) ?? "";
+// Only the plan table itself: the "### Rules referenced" table sits in the same section.
+const planText = (section(doc, "Plan at a glance") ?? "").split(/^### /m)[0];
+const plan = tableRows(planText);
+const planHeader = planText.split("\n").find((l) => /^\|\s*#\s*\|/.test(l)) ?? "";
 const planCols = planHeader.split("|").slice(1, -1).map((c) => c.trim().toLowerCase());
 const col = (name) => planCols.indexOf(name);
 const planIds = plan.map((row) => row[0]).filter((id) => /^T\d+$/.test(id));
