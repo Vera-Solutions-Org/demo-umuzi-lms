@@ -7,6 +7,8 @@ import { LINE_REF, PLACEHOLDER, featureArg, findVague, parseACs, parseRuleIds, r
 // The reader-test line with real numbers: "- Reader test: …" in Notes, or "> Reader test: …" under the title.
 const READER_TEST = /^(?:> |- )Reader test: .*\d+\/\d+/m;
 const READER_TEST_LINE = /^(?:> |- )Reader test:.*$/m;
+// File paths and code names: none in task blocks, PR headings or their reason lines.
+const CODEY = /`[^`]+`|\b(?:app|lib|components|db|e2e|specs|steering)\/[\w./[\]-]+|\b[\w-]+\.(?:tsx?|mjs|sql)\b/g;
 
 const feature = featureArg("node .claude/skills/plan-tasks/scripts/check-tasks.mjs <feature> [--final]");
 const final = process.argv.includes("--final");
@@ -31,11 +33,12 @@ const planCols = planHeader.split("|").slice(1, -1).map((c) => c.trim().toLowerC
 const col = (name) => planCols.indexOf(name);
 const planIds = plan.map((row) => row[0]).filter((id) => /^T\d+$/.test(id));
 r.check(planIds.length > 0, `plan table lists ${planIds.length} task(s)`, `no tasks in the "## Plan at a glance" table (first column T1, T2, …)`);
-const blocks = [...doc.matchAll(/^### (T\d+) · (.+)$/gm)].map((m, i, all) => ({
-  id: m[1],
-  title: m[2],
-  body: doc.slice(m.index + m[0].length, all[i + 1]?.index ?? doc.length),
-}));
+// A block runs to the next task, or to the next "## " heading (a PR, Review fixes or Notes), whichever comes first.
+const blocks = [...doc.matchAll(/^### (T\d+) · (.+)$/gm)].map((m, i, all) => {
+  const rest = doc.slice(m.index + m[0].length, all[i + 1]?.index ?? doc.length);
+  const next = rest.search(/^## /m);
+  return { id: m[1], title: m[2], body: next === -1 ? rest : rest.slice(0, next) };
+});
 const blockIds = blocks.map((b) => b.id);
 const noBlock = planIds.filter((id) => !blockIds.includes(id));
 const notInPlan = blockIds.filter((id) => !planIds.includes(id));
@@ -49,7 +52,7 @@ for (const b of blocks) {
   if (boxes !== 1) r.fail(`${b.id}: needs exactly one "- [ ] done" checkbox (found ${boxes})`);
   if (/^- \[x\] done/m.test(b.body) && !process.argv.includes("--allow-done")) r.fail(`${b.id}: is ticked, but only /build-feature ticks a task (after its tests pass)`);
   // 3. Readable by a person: layers and visible effects, no paths or code names (the build step finds the files).
-  const codey = b.body.match(/`[^`]+`|\b(?:app|lib|components|db|e2e|specs|steering)\/[\w./[\]-]+|\b[\w-]+\.(?:tsx?|mjs|sql)\b/g);
+  const codey = b.body.match(CODEY);
   if (codey) r.fail(`${b.id}: file paths or code names in the task block (${[...new Set(codey)].slice(0, 3).join(", ")}). Name the layer and the visible effect instead`);
   // 3b. The Tech line: keywords for the developer, kinds of change only. camelCase / PascalCase words or "name()" are code names.
   // Tech may start the line, or follow "**Layer:** … · **Needs:** … · " on the same line.
@@ -59,6 +62,18 @@ for (const b of blocks) {
   if (names) r.fail(`${b.id}: code names in the Tech line (${[...new Set(names)].slice(0, 3).join(", ")}). Say the kind of change ("server action"), not its name`);
 }
 if (blocks.length) r.ok(`${blocks.length} task block(s) checked for fields, checkbox, Tech line and plain wording`);
+
+// 3a. Sections after the plan (each "## PR n" heading with its ">" reason line, Review fixes, Notes), up to their first task:
+// the same plain wording as a task block. Without this, PR 1's reason line sits outside every block and is never checked.
+const sections = [...doc.matchAll(/^## (.+)$/gm)].filter((m) => !/^Plan at a glance/.test(m[1])).map((m, i, all) => {
+  const rest = doc.slice(m.index, all[i + 1]?.index ?? doc.length);
+  const firstTask = rest.search(/^### /m);
+  return { name: m[1].trim(), text: firstTask === -1 ? rest : rest.slice(0, firstTask) };
+});
+for (const s of sections) {
+  const codey = s.text.match(CODEY);
+  if (codey) r.fail(`"${s.name}": file paths or code names in the heading or its reason line (${[...new Set(codey)].slice(0, 3).join(", ")}). Say what the PR delivers in plain words`);
+}
 
 // 3c. Size: every plan row says S, M or L; an L must be split, or say why it can't be.
 const sizeCol = col("size");

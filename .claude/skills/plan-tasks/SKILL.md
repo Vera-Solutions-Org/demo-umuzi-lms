@@ -45,7 +45,7 @@ If `state.md`'s Phase isn't "Tech design approved" (or "Tasks drafted", when rev
 - A task that "adds the table, the rules and the screen" for **two** behaviours is two tasks. If Works when needs "and", split it. One behaviour through three layers is one task, unless it's Size L.
 - "Server action" or "client component" in the Tech line is fine; the name of the action or component is not.
 - Test-writing rules and tasks are both called `Tn`. Write "test rule T3" for the rule, never bare "T3", so a reader doesn't take it for task T3.
-- A PR heading's `>` line counts as part of the task block above it for the checker: no paths or code names there either.
+- The checker holds every PR heading and its `>` reason line (PR 1's included) to the same plain wording as a task block: no paths or code names there either.
 - The tech design's Not doing list is binding: a task that sneaks one in fails review (REVIEW.md S1).
 - Browser tests depend on the seed (see `.claude/rules/tests.md`): if a task changes seeded behaviour, its What changes says so.
 
