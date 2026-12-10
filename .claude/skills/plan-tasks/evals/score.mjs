@@ -53,7 +53,10 @@ export function scoreOne(caseId, dir) {
   if (plan.length < exp.minTasks) fails.push(`${plan.length} task(s), under ${exp.minTasks} (too big to review in pieces)`);
 
   // 3. Every AC covered.
-  const covered = new Set(plan.flatMap((row) => (row[2] ?? "").match(/AC-\d+/g) ?? []));
+  const header = (section(doc, "Plan at a glance") ?? "").split("\n").find((l) => /^\|\s*#\s*\|/.test(l)) ?? "";
+  const found = header.split("|").slice(1, -1).map((c) => c.trim().toLowerCase()).indexOf("covers");
+  const coversCol = found >= 0 ? found : 2;
+  const covered = new Set(plan.flatMap((row) => (row[coversCol] ?? "").match(/AC-\d+/g) ?? []));
   const missing = parseACs(readText(acFile) ?? "").filter((a) => !a.withdrawn && !covered.has(a.id)).map((a) => a.id);
   if (missing.length) fails.push(`not covered: ${missing.join(", ")}`);
 

@@ -1,7 +1,12 @@
 // node .claude/skills/plan-tasks/scripts/check-tasks.mjs <feature> [--final]
 // Checks specs/<feature>/tasks.md: format, AC coverage, no copied AC text, no paths or code names in task blocks.
-// --final also requires the reader-test line at the top.
-import { LINE_REF, PLACEHOLDER, READER_TEST, featureArg, findVague, parseACs, parseRuleIds, read, reporter, section, tableRows } from "../../../scripts/lib.mjs";
+// --final also requires the reader-test line (in Notes, or under the title in older plans).
+// Plan table columns are found by header name, so Layer / Needs columns can sit anywhere.
+import { LINE_REF, PLACEHOLDER, featureArg, findVague, parseACs, parseRuleIds, read, reporter, section, tableRows } from "../../../scripts/lib.mjs";
+
+// The reader-test line with real numbers: "- Reader test: …" in Notes, or "> Reader test: …" under the title.
+const READER_TEST = /^(?:> |- )Reader test: .*\d+\/\d+/m;
+const READER_TEST_LINE = /^(?:> |- )Reader test:.*$/m;
 
 const feature = featureArg("node .claude/skills/plan-tasks/scripts/check-tasks.mjs <feature> [--final]");
 const final = process.argv.includes("--final");
@@ -21,6 +26,9 @@ const live = acs.filter((a) => !a.withdrawn);
 
 // 1. Plan table and task blocks match.
 const plan = tableRows(section(doc, "Plan at a glance"));
+const planHeader = (section(doc, "Plan at a glance") ?? "").split("\n").find((l) => /^\|\s*#\s*\|/.test(l)) ?? "";
+const planCols = planHeader.split("|").slice(1, -1).map((c) => c.trim().toLowerCase());
+const col = (name) => planCols.indexOf(name);
 const planIds = plan.map((row) => row[0]).filter((id) => /^T\d+$/.test(id));
 r.check(planIds.length > 0, `plan table lists ${planIds.length} task(s)`, `no tasks in the "## Plan at a glance" table (first column T1, T2, …)`);
 const blocks = [...doc.matchAll(/^### (T\d+) · (.+)$/gm)].map((m, i, all) => ({
@@ -44,7 +52,8 @@ for (const b of blocks) {
   const codey = b.body.match(/`[^`]+`|\b(?:app|lib|components|db|e2e|specs|steering)\/[\w./[\]-]+|\b[\w-]+\.(?:tsx?|mjs|sql)\b/g);
   if (codey) r.fail(`${b.id}: file paths or code names in the task block (${[...new Set(codey)].slice(0, 3).join(", ")}). Name the layer and the visible effect instead`);
   // 3b. The Tech line: keywords for the developer, kinds of change only. camelCase / PascalCase words or "name()" are code names.
-  const tech = /^\*\*Tech:\*\*(.*)$/m.exec(b.body)?.[1].trim() ?? null;
+  // Tech may start the line, or follow "**Layer:** … · **Needs:** … · " on the same line.
+  const tech = /^(?:.*· )?\*\*Tech:\*\*(.*)$/m.exec(b.body)?.[1].trim() ?? null;
   if (tech !== null && !tech) r.fail(`${b.id}: the Tech line is empty. List the kinds of change (e.g. new table + migration · server action · data test)`);
   const names = tech?.match(/\b[a-z]+[A-Z]\w*|\b[A-Z][a-z]+[A-Z]\w*|\b\w+\(\)/g);
   if (names) r.fail(`${b.id}: code names in the Tech line (${[...new Set(names)].slice(0, 3).join(", ")}). Say the kind of change ("server action"), not its name`);
@@ -52,8 +61,7 @@ for (const b of blocks) {
 if (blocks.length) r.ok(`${blocks.length} task block(s) checked for fields, checkbox, Tech line and plain wording`);
 
 // 3c. Size: every plan row says S, M or L; an L must be split, or say why it can't be.
-const sizeHeader = (section(doc, "Plan at a glance") ?? "").split("\n").find((l) => /^\|\s*#\s*\|/.test(l)) ?? "";
-const sizeCol = sizeHeader.split("|").slice(1, -1).map((c) => c.trim().toLowerCase()).indexOf("size");
+const sizeCol = col("size");
 if (sizeCol < 0) r.fail(`the plan table has no Size column (S / M / L, e.g. "M · ~4 files, ~150 lines")`);
 else {
   const noSize = plan.filter((row) => /^T\d+$/.test(row[0]) && !/^[SML]\b/.test(row[sizeCol] ?? "")).map((row) => row[0]);
@@ -64,7 +72,8 @@ else {
 }
 
 // 4. Coverage: every live AC has a task; every cited AC exists.
-const covers = new Map(plan.map((row) => [row[0], row[2] ?? ""]));
+const coversCol = col("covers") >= 0 ? col("covers") : 2;
+const covers = new Map(plan.map((row) => [row[0], row[coversCol] ?? ""]));
 const covered = new Set([...covers.values()].flatMap((c) => c.match(/AC-\d+/g) ?? []));
 const uncovered = live.filter((a) => !covered.has(a.id)).map((a) => `${a.id} · ${a.title}`);
 r.check(!uncovered.length, `all ${live.length} acceptance criteria are covered by a task`, `not covered by any task: ${uncovered.join("; ")}`);
@@ -74,6 +83,20 @@ r.check(!unknown.length, "every cited AC exists", `cited ACs that don't exist (o
 const ruleIds = new Set(parseRuleIds(read("steering/coding-rules.md") ?? ""));
 const badRules = [...new Set(doc.match(/\bR\d+\b/g) ?? [])].filter((id) => !ruleIds.has(id));
 r.check(!badRules.length, "cited coding rules exist", `cited rules not in steering/coding-rules.md: ${badRules.join(", ")}`);
+
+// 4b. Needs: a task may only depend on tasks listed before it, so the order in the plan is a build order.
+const needsCol = col("needs");
+if (needsCol >= 0) {
+  const ids = plan.map((row) => row[0]).filter((id) => /^T\d+$/.test(id));
+  const bad = [];
+  for (const row of plan.filter((row) => /^T\d+$/.test(row[0]))) {
+    for (const dep of (row[needsCol] ?? "").match(/\bT\d+\b/g) ?? []) {
+      if (!ids.includes(dep)) bad.push(`${row[0]} needs ${dep}, which isn't in the plan`);
+      else if (ids.indexOf(dep) >= ids.indexOf(row[0])) bad.push(`${row[0]} needs ${dep}, which comes later`);
+    }
+  }
+  r.check(!bad.length, "every Needs points to an earlier task", `Needs out of order: ${bad.join("; ")}. Reorder, or fix the dependency`);
+}
 
 // 5. One owner per fact: AC text lives in acceptance-criteria.md only.
 const copied = doc.split("\n").filter((l) => /^\s*(?:[-*]\s*)?(?:\*\*)?(Given|When|Then)\b/.test(l));
@@ -88,8 +111,8 @@ r.check(!lineRefs.length, "no line-number references", `line references: ${lineR
 const vague = findVague(doc);
 r.check(!vague.length, "no vague words", `vague words: ${vague.join(", ")}. Say what exactly`);
 // The reader-test line keeps its placeholder until the doc-reader pass; --final checks it below.
-const placeholders = doc.replace(/^> Reader test:.*$/m, "").match(PLACEHOLDER) ?? [];
+const placeholders = doc.replace(READER_TEST_LINE, "").match(PLACEHOLDER) ?? [];
 r.check(!placeholders.length, "no template placeholders left", `template placeholders still in the doc: ${[...new Set(placeholders)].slice(0, 3).join(", ")}`);
-if (final) r.check(READER_TEST.test(doc), "reader-test line on top", `no "> Reader test: <n>/<n> …" line with real numbers under the title: run the doc-reader pass and record it`);
+if (final) r.check(READER_TEST.test(doc), "reader-test line recorded", `no "- Reader test: <n>/<n> …" line with real numbers in Notes: run the doc-reader pass and record it`);
 
 r.done();
