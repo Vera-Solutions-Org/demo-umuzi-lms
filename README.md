@@ -45,7 +45,7 @@ npm run test:e2e          # browser tests: starts its own in-memory Postgres + a
 | `db/seed/` | Fictional seed data |
 | `e2e/` | Playwright browser tests and the test server |
 | `CLAUDE.md`, `steering/`, `REVIEW.md` | What Claude needs that the code can't say; `steering/README.md` is the index |
-| `.claude/` | The Build path: skills (`/tech-design`, `/plan-tasks`, `/build-feature`, `/review-code`, `/deploy-demo`, `/view-doc`), subagents, hooks, settings, check scripts |
+| `.claude/` | The Build path: skills (`/tech-design`, `/plan-tasks`, `/build-feature`, `/review-code`, `/open-pr`, `/deploy-demo`, `/view-doc`), subagents, hooks, settings, check scripts |
 | `specs/<feature>/` | One folder per feature: one-pager, acceptance criteria, then what the skills write |
 | `.claude/skills/*/evals/` | Does each skill still do its job? Each eval lives with the skill it tests: `review-code/evals/` catches planted bugs (`npm run eval:reviewer`); `tech-design/evals/` asks about planted spec gaps instead of deciding them (`npm run eval:design`); `plan-tasks/evals/` small, ordered tasks that cover every AC (`npm run eval:tasks`). Each costs tokens; `npm run test:evals` checks the graders for free |
 
