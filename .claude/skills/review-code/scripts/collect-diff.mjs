@@ -22,7 +22,7 @@ try {
 } catch {}
 
 // PR groups. When tasks.md plans several PRs, every task is built in order on the one feature branch, and
-// /review-code marks where each reviewed PR ends with a branch `<feature>-pr-<n>`. The PR under review is the first
+// /open-pr marks where each opened PR ends with a branch `<feature>-pr-<n>`. The PR under review is the first
 // planned PR without that branch; it starts where the PR before it ends. Why: each PR is reviewed while it's small.
 const branchExists = (name) => spawnSync("git", ["rev-parse", "--verify", "--quiet", `refs/heads/${name}`], { cwd: ROOT }).status === 0;
 let prBase = null;
@@ -58,7 +58,7 @@ if (!baseArg) {
     prLines = [
       `PR under review: PR ${n} of ${prs.length} · ${ids.join(", ")}`,
       ...(open.length ? [`NOT FINISHED: ${open.join(", ")} not ticked yet. This PR isn't fully built.`] : []),
-      `When it's clean, mark its end with the branch ${feature}-pr-${n}; it opens against ${prev !== undefined ? `${feature}-pr-${prev}` : "the branch the feature started from"}.`,
+      `When it's clean, /open-pr ${feature} marks its end with the branch ${feature}-pr-${n} and opens it against ${prev !== undefined ? `${feature}-pr-${prev}` : "the branch the feature started from"}.`,
     ];
   }
 }

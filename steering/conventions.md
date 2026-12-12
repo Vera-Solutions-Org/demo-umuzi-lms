@@ -34,7 +34,7 @@
 | `deploys.md` | `/deploy-demo` | One row per deploy to the demo site: when, branch and commit, migrations run, smoke result |
 | `test-evidence.md` | `/build-feature` | One row per test: which task, which AC, how it failed first, when it passed |
 | `review-findings.md` | `/review-code` | The last review's findings and the person's decision on each. Not `review.md`: the deny rule that protects the root `REVIEW.md` matches that name in any folder |
-| `pr-description.md` | `/review-code` (when nothing is left to fix) | The PR body for the human reviewer: what to judge by hand (path + name), what's checked and how, decisions people made, Claude's review. Used with `gh pr create --body-file` |
+| `pr-description.md` | `/open-pr` (after a clean review, for one planned PR) | The PR body for the human reviewer: what to judge by hand (path + name), what's checked and how, decisions people made, Claude's review. Used with `gh pr create --body-file` |
 
 ### `state.md` (rewritten, never appended; ~15 lines)
 
@@ -62,7 +62,7 @@ Leave a line out until it has something real, with no placeholder: **Progress** 
 | Tasks drafted | `/plan-tasks` (draft ready) | — |
 | Tasks approved | `/plan-tasks` (after the person approves) | `/build-feature` won't start without it (or Building) |
 | Building | `/build-feature` | — |
-| Review | `/review-code` | — |
+| Review | `/open-pr` (after the last PR opens) | — |
 | Done | a person, when the PR merges | — |
 
 ## Naming

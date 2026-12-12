@@ -28,7 +28,7 @@ A small LMS for Launchpad Works' volunteers: admins write courses of rich-text p
 - Next.js 16 with Cache Components: APIs differ from what you may know. Check `node_modules/next/dist/docs/` before using one you're unsure of.
 
 ## Working here
-- Features go through `/tech-design` → `/plan-tasks` → `/build-feature` → `/review-code`. A person starts each one. Building happens on a branch named after the feature (`/build-feature` creates it). `/deploy-demo` then puts a reviewed feature on the demo site; it stands in for a deploy pipeline.
+- Features go through `/tech-design` → `/plan-tasks` → `/build-feature` → `/review-code` → `/open-pr`, one planned PR at a time. A person starts each one. Building happens on a branch named after the feature (`/build-feature` creates it). `/deploy-demo` then puts a reviewed feature on the demo site; it stands in for a deploy pipeline.
 - If a spec is unclear, ask; don't guess. Do what the approved tasks say, nothing more.
 
 <!-- Maintainers: one line per fact, with its reason. Before adding, ask: could Claude find this in the code,
