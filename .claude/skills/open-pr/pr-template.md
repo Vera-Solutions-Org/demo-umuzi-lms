@@ -1,4 +1,5 @@
 # <Feature>: <what it does, in one line>
+> **Review tier: <Senior review needed | Routine: peer review>** · <the reasons, from the status: 👤 tasks, migration, changed existing tests, CI or config, escalated findings; or "none of these">
 > Branch <branch> → <base branch> · PR <n> of <m>: T<n>, T<n> (only when the plan has several PRs) · <n> tasks · <n> commits · <n> files, +<n> −<n> lines · Spec: specs/<feature>/
 > Checked: verify ✓ · typecheck ✓ · lint ✓ · e2e ✓ · <n>/<n> ACs have a test seen failing first · Claude review: <n> findings, <n> accepted, <n> rejected · Claims verified: <from the tech design>
 
