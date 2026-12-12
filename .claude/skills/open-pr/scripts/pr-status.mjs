@@ -103,6 +103,27 @@ say(`Screens changed: ${changed.some((f) => /^(src\/)?(app|components)\//.test(f
 say("Commits:");
 for (const l of git("log", "--reverse", "--format=%h %s", `${from}..HEAD`).out.split("\n").filter(Boolean)) say(`  ${l}`);
 
+// Review tier, from facts only (Ship/Show/Ask): a senior reviews what carries risk; a peer reviews the rest.
+// Why from facts: the tier decides whose time is spent, so it can't be a judgement call by the author or Claude.
+const planRow = (id) => tableRows(planText).find((row) => row[0] === id) ?? [];
+const reasons = [];
+const risky = ids.filter((id) => planRow(id).some((c) => c.includes("👤")));
+if (risky.length) reasons.push(`needs a person: ${risky.join(", ")}`);
+const status = git("diff", "--name-status", "--find-renames", from, "HEAD", ...scope).out.split("\n").filter(Boolean);
+const migrations = changed.filter((f) => /(^|\/)migrations?\/|\.sql$/.test(f));
+if (migrations.length) reasons.push(`database migration: ${migrations.join(", ")}`);
+const testsChanged = status.filter((l) => /^[MDR]/.test(l) && /\.(test|spec)\.tsx?$|^e2e\//.test(l.split("\t").at(-1))).map((l) => l.split("\t").at(-1));
+if (testsChanged.length) reasons.push(`existing tests changed or deleted: ${testsChanged.join(", ")}`);
+const pipeline = changed.filter((f) => /^\.github\/|^render\.yaml$|^package\.json$|(vitest|playwright|eslint)\.config|^\.claude\//.test(f));
+if (pipeline.length) reasons.push(`CI, config or harness changed: ${pipeline.join(", ")}`);
+const escalated = (read("review-findings.md") ?? "").split("\n").filter((l) => /^\|.*\bescalate/i.test(l)).length;
+if (escalated) reasons.push(`${escalated} review finding(s) escalated`);
+say(
+  reasons.length
+    ? `Review tier: SENIOR REVIEW NEEDED (${reasons.join("; ")})`
+    : "Review tier: ROUTINE, peer review (no 👤 task, migration, changed existing test, CI or config change, or escalated finding)",
+);
+
 // Ready?
 const checks = [];
 const check = (ok, good, bad) => checks.push(ok ? `  ✓ ${good}` : `  ✗ ${bad}`);

@@ -3,7 +3,7 @@
 The reader is the senior developer reviewing the PR. They want to know three things fast: **where must I judge, what was already checked (and how do I know), and what did people already decide?** The page is a working checklist they tick through, with the evidence one click away. Same rule as everywhere in this skill: nothing is added, dropped or reworded; the markdown decides what goes where.
 
 ## Layout, top to bottom
-1. **Header:** the title, then the two `>` lines as a strip of badges: branch → base, tasks, commits, size; then one badge per check in the Checked line (green for ✓, red for ✗, so a failure is the first thing they see).
+1. **Header:** the title, then the Review tier line as a large badge with its reasons beside it (amber for "Senior review needed", calm for "Routine: peer review"), then the other `>` lines as a strip of badges: branch → base, tasks, commits, size; then one badge per check in the Checked line (green for ✓, red for ✗, so a failure is the first thing they see).
 2. **Progress bar:** "<n> of <m> reviewed", counting the Review these by hand items ticked. When all are ticked, show "All by-hand items reviewed" (it changes nothing else).
 3. **What and why**, as written.
 4. **Review these by hand**, the main block. One card per `H<n>` row: a checkbox, the question to judge in bold, Where (path · name, in monospace, with a copy button), Why a person, and From as a small tag. Cards are open by default.
