@@ -21,3 +21,5 @@
 | T2 | AC-3 | AC-3 · the database refuses a question without exactly four options | 2026-12-12: table without its checks accepted three and five options | 2026-12-12 |
 | T2 | AC-3 | AC-3 · the database refuses a correct option outside the four | 2026-12-12: table without its checks accepted 4 and -1 | 2026-12-12 |
 | T2 | – | the database refuses two questions at the same position | 2026-12-12: table without its unique constraint accepted a second question at position 1 | 2026-12-12 |
+| T13 | AC-3 | AC-3 · the database refuses a question with an empty option list | 2026-12-13: the 002 check accepted `{}` (`array_length` of an empty array is NULL, so the check passed) | 2026-12-13 |
+| T13 | AC-3 | AC-3 · the database refuses a question with an empty option slot | 2026-12-13: the 002 check accepted `{A,NULL,C,D}` (length 4, NULL elements not checked) | 2026-12-13 |

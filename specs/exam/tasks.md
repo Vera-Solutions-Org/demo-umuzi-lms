@@ -260,7 +260,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 
 **Reviewer checks:** the migration only swaps the option check for a stricter one and changes no rows; the earlier migration is untouched (R12).
 **👤 Needs a person:** this is another database migration; check that it only replaces a check on the new, still-empty questions table before saying yes.
-- [ ] done
+- [x] done
 
 ### T14 · Fix: undo the stray formatting change on an untouched admin page type
 **Layer:** BE · **Needs:** T2 · **Tech:** formatting revert, no behaviour change

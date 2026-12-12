@@ -122,4 +122,26 @@ describe("exam_questions constraints", () => {
     await expect(insert(course, 1, ["A", "B", "C", "D"], 1)).rejects.toThrow(/unique/);
     expect(await questionCount(course)).toBe(1);
   });
+
+  // Options that a string[] can't express: an empty list and an empty (null) slot. Cast so Postgres knows the type.
+  async function insertRaw(courseId: number, options: (string | null)[]) {
+    await sql`
+      insert into exam_questions (course_id, position, prompt, options, correct_option)
+      values (${courseId}, ${1}, ${"Q?"}, ${options}::text[], ${0})`;
+  }
+
+  it("AC-3 · the database refuses a question with an empty option list", async () => {
+    const course = await draftCourse("Empty option list in the database");
+    await expect(insertRaw(course, [])).rejects.toThrow(/check constraint/);
+    expect(await questionCount(course)).toBe(0);
+  });
+
+  it("AC-3 · the database refuses a question with an empty option slot", async () => {
+    const course = await draftCourse("Empty option slot in the database");
+    await expect(insertRaw(course, ["A", null, "C", "D"])).rejects.toThrow(/check constraint/);
+    expect(await questionCount(course)).toBe(0);
+
+    await insertRaw(course, ["A", "B", "C", "D"]);
+    expect(await questionCount(course)).toBe(1);
+  });
 });
