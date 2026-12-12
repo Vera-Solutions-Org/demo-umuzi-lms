@@ -81,7 +81,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 
 **Reviewer checks:** the check and the write happen in one transaction that locks the course, and the database constraints match the rule (R2, R12).
 **👤 Needs a person:** the new table means running a database migration; check that it only adds a table and changes no existing data before saying yes.
-- [ ] done
+- [x] done
 
 ---
 ## PR 2 · Admins write exams
