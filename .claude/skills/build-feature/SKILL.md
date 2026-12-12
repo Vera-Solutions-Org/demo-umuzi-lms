@@ -21,9 +21,11 @@ Goal: one task from `specs/$0/tasks.md` done, as "Done means" in `steering/conve
 
 The tech design holds the decisions the person made (Business questions, Technical questions, Changed since), the spike results, the routine decisions under the appendix's Technical decisions, and the Not doing list: follow them; don't decide those questions again.
 
-If `state.md`'s Phase isn't "Tasks approved" or "Building", stop and say so. Pick the task: `$1` if given, else the first unchecked one. Say which task you're building and which ACs it covers.
+If `state.md`'s Phase isn't "Tasks approved" or "Building", stop and say so. Pick the task: `$1` if given, else the first unchecked one. When the plan table has a PR column, "first" means the first unchecked task of the lowest-numbered PR that still has one, so a PR's review fixes (added at the end of the file) come before the next PR's tasks. Say which task you're building, which ACs it covers and which PR it's in.
 
-**First task only:** if `state.md` has no Branch line, or the line has no commit hash after `base`, create the feature branch with `git switch -c $0` and fill in the Branch line (base: `git log -1 --format=%h` before switching). `/review-code` reviews everything since that base.
+**PR gate** (when the plan groups tasks into several PRs): if a PR before this task's PR has every task ticked but no PR branch yet (`git log -1 --format=%h $0-pr-<n>` fails), stop and say: "PR <n> (T…, T…) is built. Run `/clear`, then `/review-code $0`: it reviews just that PR and writes its description. Then come back for <task>." Build it anyway only if the person says so. Why: a PR is reviewed while it's small (a few hundred lines), and the next PR is built on reviewed code.
+
+**First task only:** if `state.md` has no Branch line, or the line has no commit hash after `base`, create the feature branch with `git switch -c $0` and fill in the Branch line (base: `git log -1 --format=%h` before switching). `/review-code` reviews everything since that base. Every PR's tasks go on this one branch, in order; `/review-code` marks where each reviewed PR ends with a `$0-pr-<n>` branch, so don't create those here.
 
 **Steering task** (its What changes starts with `Steering:`): skip steps 1–6. Write the change in the named steering file, worded as the tech design approved it, and show the diff. Stop for the person to approve the wording, then finish as in Done means 4 (no test, so no `test-evidence.md` row and no AC check).
 
@@ -35,7 +37,7 @@ If `state.md`'s Phase isn't "Tasks approved" or "Building", stop and say so. Pic
 5. **Run the checks** in Done means 2 and fill in the Passed column.
 6. **Check Works when** (Done means 3) by doing it, in the test or the running app on `npm run dev:local`, and say what you saw.
 7. **Finish** as in Done means 4, with Phase "Building" in `state.md`. Commit only this task's files.
-8. **Stop and report:** what changed (paths), the test that went red → green, anything the person must look at (Needs a person, rules leaned on). Suggest `/clear` before the next task; `state.md` is where the next session picks up.
+8. **Stop and report:** what changed (paths), the test that went red → green, anything the person must look at (Needs a person, rules leaned on). Suggest `/clear` before the next task; `state.md` is where the next session picks up. If this was the last unticked task of its PR, say so, and make the next step `/clear` then `/review-code $0` (in the report and in `state.md`'s Next), not the next task.
 
 ## Gotchas
 - The Stop hook runs `npm test` (unit + data) whenever code changed. If it sends you back, fix the code, not the test (T3).
