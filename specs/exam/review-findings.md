@@ -1,5 +1,5 @@
 # Review: Exam
-> PR 1 of 5 · T1, T2 · Base dfd1cbf · head f7146c8 · 2026-12-13 · code-reviewer
+> PR 1 of 5 · T1, T2 · Base 8c1df9f · head 2fd129c · 2026-12-13 · code-reviewer (hashes updated after rebasing onto demo-1; the reviewed code is identical)
 
 ## Reviewer report
 **Verdict:** Approve. No rule in REVIEW.md is broken on a changed line.

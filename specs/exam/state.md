@@ -2,7 +2,7 @@
 > For a new session or a teammate. Rewritten after every step.
 
 **Phase:** Building · tech design approved (psawant75, 2026-12-12) · tasks approved (psawant75, 2026-12-12)
-**Branch:** exam · base dfd1cbf
+**Branch:** exam · base 8c1df9f
 **Progress:** 2 of 14 tasks done
 **Now:** PR 1 (T1, T2) reviewed: approved with no findings; two Unsure items became fix tasks T13 and T14 in PR 1 (psawant75, 2026-12-13). See review-findings.md
 **Blocked on:** nothing
