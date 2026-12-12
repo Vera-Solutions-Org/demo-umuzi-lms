@@ -270,4 +270,4 @@ Short meanings only. The full rules and their reasons live in the linked files.
 **Works when:** the diff of PR 1 no longer shows that line as changed.
 
 **Reviewer checks:** the only change is that one space; nothing else in the admin data file moves.
-- [ ] done
+- [x] done

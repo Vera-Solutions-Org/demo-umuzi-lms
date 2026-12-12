@@ -20,7 +20,7 @@ export type AdminCourse = {
 
 export type PageSummary = { id: number; position: number; header: string; updatedAt: Date };
 export type ExamQuestion = { id: number; position: number; prompt: string; options: string[]; correctOption: number };
-export type PageDetail ={ id: number; courseId: number; position: number; header: string; bodyHtml: string };
+export type PageDetail = { id: number; courseId: number; position: number; header: string; bodyHtml: string };
 
 export async function listCoursesForAdmin(): Promise<AdminCourse[]> {
   await connection();
