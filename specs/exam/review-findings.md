@@ -1,32 +1,32 @@
 # Review: Exam
-> PR 1 of 5 · T1, T2 · Base 8c1df9f · head 2fd129c · 2026-12-13 · code-reviewer (hashes updated after rebasing onto demo-1; the reviewed code is identical)
+> PR 1 of 5 · T1, T2, T13, T14 · Base 8c1df9f · head 93b1e56 · 2026-12-13 · code-reviewer (second review, after fix tasks T13 and T14)
 
 ## Reviewer report
-**Verdict:** Approve. No rule in REVIEW.md is broken on a changed line.
+**Verdict:** Approve
 
-**Tests changed or deleted:** none. `lib/data/courses.test.ts` and `lib/domain/exam.test.ts` are both new files.
+**Tests changed or deleted:** none. All three test files in the diff are new: `/Users/prasadsawant75/Work/aidlc-session/umuzi/demo-1/lib/data/courses.test.ts` and `/Users/prasadsawant75/Work/aidlc-session/umuzi/demo-1/lib/domain/exam.test.ts`.
 
 **Findings**
 
 | # | file:line | Rule | What's wrong | Severity | Fix |
 |---|---|---|---|---|---|
 
-(none)
+No findings. What I checked, rule by rule, across all 394 lines of the diff:
+- **R1:** `sql` is used only in `lib/data/courses.ts` and its data test. `lib/domain/exam.ts` has no database code.
+- **R2:** `saveExam` (`lib/data/courses.ts:125-140`) runs in one `sql.begin`. It locks the course with `for update` before it validates, deletes, inserts and bumps `updated_at`. This is the `setCourseStatus` pattern the tech design asks for.
+- **R3:** `validateExam` is a pure function in `lib/domain/exam.ts`, with unit tests beside it. Every limit is tested on both sides: 1 and 5 questions accepted, 0 and 6 refused; 300 characters accepted, 301 refused; correct option 0–3 accepted, -1, 4 and 1.5 refused.
+- **R6:** every save goes through `validateExam`, so a save can't leave a Live course with an invalid exam. The go-live exam check itself is T6, in PR 3.
+- **R8:** `getExamForAdmin` returns the answer key, but it's admin-only, documented as such, and no client component uses it yet.
+- **R9:** `unique (course_id, position)` backs the numbering.
+- **R11:** every query uses the tagged template, including the options array.
+- **R12:** 002 and 003 are both new files. 003 swaps the check and doesn't edit 002. Postgres names a column check `<table>_<column>_check`, so 003 drops the right constraint. `steering/schema.md:15` gives the new table's meaning and says exactly what the database refuses and what only `validateExam` refuses.
+- **S1:** nothing beyond T1, T2, T13 and T14. The T14 revert is done: the `PageSummary` line now shows only as unchanged context.
+- **S2:** AC-1, AC-2 and AC-3 each have tests with their ID in the name, at both the unit and the data level. T13's three "works when" cases (empty list, empty slot, four filled options still stored) are covered at `lib/data/courses.test.ts:172-185`.
+- **T1–T6:** `@example.org` emails and made-up names. Each test creates its own people and courses. Refusal tests check that nothing was stored or that the old exam is unchanged.
 
 **Unsure**
-- `db/migrations/002_exam_questions.sql:16`, the line `check (array_length(options, 1) = 4)`: for an empty array `'{}'`, `array_length` returns NULL, and a check that evaluates to NULL passes. So the database would accept zero options. It also accepts NULL elements inside a 4-item array. This is exactly the check the approved tech design specifies, so it isn't a deviation. But `steering/schema.md:358` says "The database also refuses any option count but four", which isn't true for an empty array. Today `validateExam` covers both cases in code. If the database should hold the rule as well, a later migration could use `coalesce(array_length(options, 1), 0) = 4` and add `array_position(options, null) is null`. A person should decide.
-- `lib/data/courses.ts:23`: the diff changes the untouched `PageDetail` type line to `PageDetail ={` (the space before `=` is gone). It's formatting only, with no change in behaviour, so I haven't reported it under S1. I couldn't confirm that `npm run lint` or the formatter catches it. If not, revert the line so the diff only touches exam code.
-
-Checked and fine:
-- **R2:** `saveExam` runs in one `sql.begin`, locks the course row `for update`, then validates, deletes, inserts and bumps `updated_at`.
-- **R3:** `validateExam` has a unit test beside it, covering both sides of every limit.
-- **R6:** every save is a full, validated exam.
-- **R11:** all the SQL uses the `sql` tagged template.
-- **R12:** the change is a new migration, and `schema.md` has a line for the new table.
-- **S1:** the diff stays within T1 and T2.
-- **S2:** AC-1, AC-2 and AC-3 are each named in a test.
-- **T1, T4, T5:** each test creates its own data, and the data uses `@example.org` emails and made-up names.
-- **Refusal tests:** they check that nothing was stored or that the old exam is unchanged.
+- I couldn't confirm that no local database already holds T2-era rows with an empty option list or a NULL slot. If one does, `db/migrations/003_exam_options_filled.sql:30-33` would fail when it runs, because adding the stricter check validates existing rows. This is the T13 "Needs a person" check.
+- `db/migrations/003_exam_options_filled.sql:33` still accepts a four-item array whose index doesn't start at 1 (e.g. `'[0:3]={a,b,c,d}'`). That could only come from raw SQL, not from `saveExam`, and I couldn't confirm whether the design's "the database enforces four options" (TQ1) has to cover that case.
 
 ## Verification
 ```
@@ -37,7 +37,7 @@ Kept 0 · Dropped 0
 ## Decisions
 | # | Finding (file:line · rule) | Decision | Why / how |
 |---|---|---|---|
-| U1 | db/migrations/002_exam_questions.sql:16 · Unsure (TQ1, R12) | accept | psawant75, 2026-12-13: the database should hold the rule too. Fix task T13: a new numbered migration refuses an empty option list and an empty option slot; the schema wording says exactly what's refused |
-| U2 | lib/data/courses.ts:23 · Unsure (S1) | accept | psawant75, 2026-12-13: fix task T14 puts the space back so the diff only touches exam code |
 
-Accepted: 0 of 0 findings · Unsure items turned into fix tasks: 2 of 2
+Unsure items: left as they are, no fix tasks (psawant75, 2026-12-13)
+
+Accepted: 0 of 0
