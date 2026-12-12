@@ -1,5 +1,5 @@
 # Tasks: Exam
-> 12 tasks · 5 PRs · Reader: tech lead, approve order and scope
+> 14 tasks · 5 PRs · Reader: tech lead, approve order and scope
 
 ## Plan at a glance
 | # | Task | Layer | Needs | Covers | PR | Risk | Size |
@@ -16,6 +16,8 @@
 | T10 | The learner's exam screen shows the course's questions | BE · UI | T5, T8 | AC-5 | 4 | medium | M · ~3 files, ~130 lines |
 | T11 | The last page leads to the exam, and submitting it completes the course | BE · UI | T9, T10 | AC-5, AC-6 | 5 | medium | M · ~6 files, ~170 lines |
 | T12 | The learner sees their score as a percentage, and coming back shows the result | Domain · UI | T11 | AC-7, AC-8 | 5 | low | M · ~5 files, ~150 lines |
+| T13 | Fix: the database also refuses an exam question with no options or a missing option | DB | T2 | AC-3 | 1 | high 👤 | S · ~3 files, ~40 lines |
+| T14 | Fix: undo the stray formatting change on an untouched admin page type | BE | T2 | – | 1 | low | S · ~1 file, ~1 line |
 
 👤 = needs a person to check or act (see the task's **Needs a person** line).
 
@@ -241,3 +243,31 @@ Short meanings only. The full rules and their reasons live in the linked files.
 - The tech design names one migration; the plan adds three numbered migrations (questions table in T2, the Draft move in T6, the score columns in T9), because each task is its own commit and a committed migration is never edited (R12).
 - Rejected from the reader test (round 2): "who writes the exams for the deployed demo's Live courses once they move to Draft". This is Q1's accepted cost in the approved tech design. A person decides at deploy time whether an admin writes the exams or the demo is reset to the seed. It is not a task.
 - Reader test: 4/4 core and 3/4 own questions answered from the doc · 9 blocking spots: 8 fixed, 1 rejected · 16 minor: 8 fixed
+
+## Review fixes
+> Found in the review of PR 1 and decided by psawant75 (2026-12-13); both are fixed before PR 1 is opened.
+
+### T13 · Fix: the database also refuses an exam question with no options or a missing option
+**Layer:** DB · **Needs:** T2 · **Tech:** migration (replaces two check constraints, no data change) · data test · schema steering wording
+**What changes**
+- Database: a new numbered migration tightens the question table's checks, because the committed one is never edited (R12). Today an empty option list or an empty option slot passes the database's own check (only the app's rule refuses it); after this, the database refuses both too (AC-3, TQ1).
+- Steering: the schema meaning says exactly what the database refuses.
+
+**Works when:** the data tests show
+- a question with an empty option list is refused by the database, and nothing is stored
+- a question with four slots where one is empty (no value at all) is refused by the database, and nothing is stored
+- a question with four filled-in options is still stored
+
+**Reviewer checks:** the migration only swaps the option check for a stricter one and changes no rows; the earlier migration is untouched (R12).
+**👤 Needs a person:** this is another database migration; check that it only replaces a check on the new, still-empty questions table before saying yes.
+- [ ] done
+
+### T14 · Fix: undo the stray formatting change on an untouched admin page type
+**Layer:** BE · **Needs:** T2 · **Tech:** formatting revert, no behaviour change
+**What changes**
+- Backend: put back the space that the exam work removed on the admin page type line, so PR 1's diff only touches exam code (S1).
+
+**Works when:** the diff of PR 1 no longer shows that line as changed.
+
+**Reviewer checks:** the only change is that one space; nothing else in the admin data file moves.
+- [ ] done
