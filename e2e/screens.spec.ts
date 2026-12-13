@@ -1,12 +1,12 @@
 import { test } from "@playwright/test";
-import { continueAs } from "./helpers";
+import { answerAllFirst, continueAs } from "./helpers";
 
 // Not assertions: full-page screenshots of every screen, desktop and phone, for a visual check.
 // Saved to test-results/screens/ (git-ignored). Runs after lms.spec.ts.
 // Completes courses, so it never runs against a deployed app (BASE_URL).
 test.skip(!!process.env.BASE_URL, "Writes data: local test server only.");
 
-// Each size completes a different course (a completed course shows no Complete button).
+// Each size completes a different course by answering its exam (a completed course shows no exam).
 const sizes = [
   { name: "desktop", viewport: { width: 1440, height: 900 }, course: /Protecting Personal Information/ },
   { name: "phone", viewport: { width: 390, height: 844 }, course: /Running an Inclusive Event/ },
@@ -33,7 +33,9 @@ for (const size of sizes) {
       while (await next.isVisible()) await next.click();
       await page.waitForTimeout(400);
       await shot("04-reader-last");
-      await page.getByRole("button", { name: "Complete course" }).click();
+      await answerAllFirst(page);
+      await shot("04b-reader-exam");
+      await page.getByRole("button", { name: "Submit answers" }).click();
       await page.getByText("Course complete", { exact: true }).waitFor();
       await shot("05-done");
 

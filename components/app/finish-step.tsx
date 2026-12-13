@@ -1,18 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Flag, Loader2 } from "lucide-react";
-import { completeCourseAction } from "@/app/learn/actions";
+import { CheckCircle2, ClipboardCheck, Loader2 } from "lucide-react";
+import { submitExamAction } from "@/app/learn/actions";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 
+/** A question as the learner sees it: never which option is correct (R8). */
+export type ReaderQuestion = { position: number; question: string; options: string[] };
+
 /**
- * What the learner sees at the end of the last page. Today: a Complete button.
- * This is the one place that changes when courses get an exam.
+ * What the learner sees at the end of the last page: the course's exam. Submitting it completes the course.
+ * This is the one place that decides how a course ends.
  */
-export function FinishStep({ slug, completedAt }: { slug: string; completedAt: string | null }) {
+export function FinishStep({ slug, completedAt, exam }: { slug: string; completedAt: string | null; exam: ReaderQuestion[] }) {
+  const [answers, setAnswers] = useState<Record<number, number>>({});
   const [pending, startTransition] = useTransition();
 
   if (completedAt) {
@@ -30,25 +34,57 @@ export function FinishStep({ slug, completedAt }: { slug: string; completedAt: s
     );
   }
 
-  function complete() {
+  const allAnswered = exam.length > 0 && exam.every((q) => answers[q.position] !== undefined);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
     startTransition(async () => {
-      const result = await completeCourseAction(slug);
+      const picked = exam.map((q) => ({ position: q.position, option: answers[q.position] }));
+      const result = await submitExamAction(slug, picked);
       if (result && !result.ok) toast.error(result.message);
     });
   }
 
   return (
-    <div className="flex flex-col items-start gap-4 rounded-2xl border border-primary/20 bg-brand-soft/60 p-6 sm:flex-row sm:items-center">
-      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-        <Flag className="size-5" />
-      </span>
-      <div className="flex-1">
-        <p className="font-medium">You&apos;ve reached the end of the course.</p>
-        <p className="text-sm text-muted-foreground">Mark it complete to record it on your learning record.</p>
+    <form onSubmit={submit} data-testid="exam" className="space-y-5 rounded-2xl border border-primary/20 bg-brand-soft/60 p-6">
+      <div className="flex items-center gap-4">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+          <ClipboardCheck className="size-5" />
+        </span>
+        <div>
+          <h2 className="font-serif text-xl font-semibold">Exam</h2>
+          <p className="text-sm text-muted-foreground">Answer every question, then submit to complete the course. You get one try.</p>
+        </div>
       </div>
-      <Button size="lg" className="h-10 px-5" onClick={complete} disabled={pending}>
-        {pending ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} Complete course
+
+      <ol className="space-y-4">
+        {exam.map((q, i) => (
+          <li key={q.position}>
+            <fieldset className="space-y-2 rounded-xl border bg-card p-4">
+              <legend className="sr-only">{q.question}</legend>
+              <p aria-hidden className="font-medium">
+                {i + 1}. {q.question}
+              </p>
+              {q.options.map((option, j) => (
+                <label key={j} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-muted/60">
+                  <input
+                    type="radio"
+                    name={`question-${q.position}`}
+                    checked={answers[q.position] === j + 1}
+                    onChange={() => setAnswers((a) => ({ ...a, [q.position]: j + 1 }))}
+                    className="size-4 shrink-0 accent-primary"
+                  />
+                  {option}
+                </label>
+              ))}
+            </fieldset>
+          </li>
+        ))}
+      </ol>
+
+      <Button type="submit" size="lg" className="h-10 px-5" disabled={!allAnswered || pending}>
+        {pending ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} Submit answers
       </Button>
-    </div>
+    </form>
   );
 }

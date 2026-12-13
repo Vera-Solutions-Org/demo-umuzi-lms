@@ -210,7 +210,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 **Works when:** a learner reads the first seeded Live course to the end, sees its three questions, cannot submit until all are answered, submits, and lands on the done page with the course marked Completed.
 
 **Reviewer checks:** the component's props hold no correct options (R8); the exam's layout is judged by eye.
-- [ ] done
+- [x] done
 
 ### T11 · The exam is the only way to complete a course: the old complete path is gone
 **Layer:** BE · UI · **Needs:** T10 · **Tech:** removal of a server action and a data write · removal of their data tests · docs text

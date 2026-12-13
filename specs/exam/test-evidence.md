@@ -54,3 +54,4 @@
 | T9 | AC-6 | AC-6 · refuses a Draft course and records no completion | Stub `submitExam` gave an empty reason, not "This course is no longer available." | 2026-12-13 |
 | T9 | AC-6 | AC-6 · refuses a course with no questions and records no completion | Stub `submitExam` gave an empty reason, not "This course has no exam." | 2026-12-13 |
 | T9 | AC-8 | AC-8 · a second submit with different answers keeps the first score | Stub `submitExam` recorded nothing: first submit returned `{ ok: false }` | 2026-12-13 |
+| T10 | AC-5 | AC-5 · reads one page at a time and completes the course by submitting the exam on the last page | No exam on the last page: 0 question groups, expected 3 | 2026-12-13 |

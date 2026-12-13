@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { COURSES } from "../db/seed/seed.mjs";
-import { continueAs, fillQuestion, switchPersona } from "./helpers";
+import { answer, continueAs, fillQuestion, switchPersona } from "./helpers";
 
 // One shared, freshly seeded database (e2e/test-server.mjs). Tests run in order, one at a time.
 // These tests create, publish and complete courses, so they never run against a deployed app (BASE_URL).
@@ -39,7 +39,9 @@ test.describe("learner", () => {
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   });
 
-  test("reads one page at a time and completes the course on the last page", async ({ page }) => {
+  // Allowed: the learner reads to the end and submits the exam; Submit stays disabled until every question is answered.
+  // Checks that the exam is the final screen and that submitting it completes the course (AC-5, AC-6).
+  test("AC-5 · reads one page at a time and completes the course by submitting the exam on the last page", async ({ page }) => {
     await continueAs(page, "learner");
     await page.getByRole("link", { name: /Volunteer Safety Essentials/ }).click();
 
@@ -49,7 +51,7 @@ test.describe("learner", () => {
     await expect(page.getByRole("heading", { name: "Why safety comes first" })).toBeVisible();
 
     for (let n = 2; n <= 5; n++) {
-      await expect(page.getByRole("button", { name: "Complete course" })).toHaveCount(0);
+      await expect(page.getByTestId("exam")).toHaveCount(0);
       await page.getByRole("button", { name: "Next", exact: true }).click();
       await expect(counter).toHaveText(`Page ${n} of 5`);
     }
@@ -60,7 +62,18 @@ test.describe("learner", () => {
     await expect(counter).toHaveText("Page 4 of 5");
     await page.getByRole("button", { name: "Next", exact: true }).click();
 
-    await page.getByRole("button", { name: "Complete course" }).click();
+    // The exam is the final screen: three questions, no Complete button, Submit only once all are answered.
+    await expect(page.getByTestId("exam").getByRole("group")).toHaveCount(3);
+    await expect(page.getByRole("button", { name: "Complete course" })).toHaveCount(0);
+    const submit = page.getByRole("button", { name: "Submit answers" });
+    await expect(submit).toBeDisabled();
+    await answer(page, "Where should you meet a participant?", "In a centre or an agreed public space");
+    await answer(page, "Which account do you use to message a participant?", "Your Launchpad Works account");
+    await expect(submit).toBeDisabled();
+    await answer(page, "When do you report an incident?", "At the end of the month");
+    await expect(submit).toBeEnabled();
+
+    await submit.click();
     await expect(page).toHaveURL(/\/learn\/courses\/volunteer-safety-essentials\/done$/);
     await expect(page.getByText("Course complete", { exact: true })).toBeVisible();
 
@@ -173,7 +186,7 @@ test.describe("admin", () => {
     await expect(page.locator("article li", { hasText: "Sign in at the desk" })).toBeVisible();
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByRole("heading", { name: "During your shift" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Complete course" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Who do you ask if anything is unclear?" })).toBeVisible();
   });
 
   test("can't set a course with no pages Live", async ({ page }) => {

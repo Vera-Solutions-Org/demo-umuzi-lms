@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { pageNav } from "@/lib/domain/course";
 import { cn } from "@/lib/utils";
 import { courseTheme } from "./course-cover";
-import { FinishStep } from "./finish-step";
+import { FinishStep, type ReaderQuestion } from "./finish-step";
 import { PROSE_CLASSES } from "./prose";
 
 export type ReaderCourse = {
@@ -17,6 +17,8 @@ export type ReaderCourse = {
   completedAt: string | null;
   // bodyHtml is already sanitised on the server.
   pages: { header: string; bodyHtml: string }[];
+  // Never the correct options (R8).
+  exam: ReaderQuestion[];
 };
 
 /**
@@ -129,7 +131,7 @@ export function CourseReader({ course }: { course: ReaderCourse }) {
               ) : null}
             </div>
 
-            {nav.isLast && <FinishStep slug={course.slug} completedAt={course.completedAt} />}
+            {nav.isLast && <FinishStep slug={course.slug} completedAt={course.completedAt} exam={course.exam} />}
           </div>
         </div>
       )}

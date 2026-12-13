@@ -18,6 +18,17 @@ export async function fillQuestion(page: Page, n: number, question: string, opti
   await page.getByLabel(`Question ${n}: option ${correct} is correct`).check();
 }
 
+/** Picks an option for one question of the learner's exam, by the question's and the option's text. */
+export async function answer(page: Page, question: string, option: string) {
+  await page.getByRole("group", { name: question }).getByLabel(option, { exact: true }).check();
+}
+
+/** Picks the first option of every question of the learner's exam. */
+export async function answerAllFirst(page: Page) {
+  const groups = page.getByTestId("exam").getByRole("group");
+  for (let i = 0; i < (await groups.count()); i++) await groups.nth(i).getByRole("radio").first().check();
+}
+
 export async function switchPersona(page: Page) {
   await page.getByTestId("persona-menu").click();
   await page.getByRole("menuitem", { name: "Switch persona" }).click();

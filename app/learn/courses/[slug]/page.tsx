@@ -23,6 +23,8 @@ export default async function CoursePage({ params }: PageProps<"/learn/courses/[
         title: course.title,
         completedAt: course.completedAt?.toISOString() ?? null,
         pages: course.pages.map((p) => ({ header: p.header, bodyHtml: sanitizeRichText(p.bodyHtml) })),
+        // Questions and options only; the learner read never has the correct options (R8).
+        exam: course.exam.map((q) => ({ position: q.position, question: q.question, options: q.options })),
       }}
     />
   );
