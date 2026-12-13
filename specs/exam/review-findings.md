@@ -1,39 +1,40 @@
 # Review: Exam
-> Base 39d7392 · head 1e8e7d0 · 2026-12-13 · code-reviewer · PR 1 of 4 (T1, T2, T3)
+> Base 39d7392 · head bfa56fa · 2026-12-13 · code-reviewer · PR 1 of 4 (T1, T2, T3, T13)
 
 ## Reviewer report
-**Verdict:** No blocking issues
+**Verdict:** Approve
 
-**Tests changed or deleted:** none. The two test files, `lib/data/courses.test.ts` and `lib/domain/exam.test.ts`, are both new.
+**Tests changed or deleted:** none
 
 **Findings**
 
 | # | file:line | Rule | What's wrong | Severity | Fix |
 |---|---|---|---|---|---|
-| 1 | lib/data/courses.ts:118 | R3 | The data function trims the texts itself (`q.options.map((o) => o.trim())`, `q.question.trim()`). `validExam` also trims, but only to check them. The "texts are trimmed" rule now lives in two places, and they could drift apart. | nit | Have `lib/domain/exam.ts` return or expose the trimmed exam, and save that. |
+
+No findings.
 
 **Unsure**
-- lib/data/courses.ts:123: `saveExam` also sets `courses.updated_at = now()`, which changes the admin list order (it sorts by `updated_at desc`). No task asks for this. It matches what `addPage`, `updatePage`, `deletePage` and `movePage` already do, so I didn't call it an S1 finding.
-- db/migrations/002_exam.sql: the tech design puts the "Live courses without an exam go back to Draft" update in this file, and it isn't there. tasks.md Notes approve moving it to T5 in PR 2, so it's not a finding here. I'm only noting it so PR 2 doesn't drop it.
+- `lib/data/courses.ts:123`: `update courses set updated_at = now()` in `saveExam` isn't in T3 or T13. It follows the pattern of every other admin write, but it changes the order of the admin course list after an exam save. Possible S1; a person decides.
+- `lib/data/courses.ts:110`: the tech design's appendix says `saveExam` re-runs `canGoLive` for a Live course. `tasks.md` puts that in T5 (PR 2), so it isn't a finding here. R6 holds in the meantime: `validExam` refuses an empty exam, and `canGoLive` doesn't yet require an exam.
+- `db/migrations/002_exam.sql`: it leaves out the tech design's step that sets Live courses without an exam back to Draft. This matches the recorded deviation in `tasks.md` (that step moves to T5's migration), so it isn't a finding.
 
-Checks that passed:
-- **R2:** `saveExam` locks the course `for update` before `validExam`, and the delete and inserts are one `sql.begin`.
-- **R11:** all SQL uses tagged templates.
-- **R12:** a new migration, and `steering/schema.md` explains the new table and column.
-- **S2:** AC-1, AC-2 and AC-3 each have tests with the ID in the name.
-- **T7:** both sides of each limit are tested, and refusal tests check that nothing was stored.
-- **T5:** the test data is fictional, with `@example.org` emails.
+What I checked:
+- **R2 and T3's reviewer check:** the course row is locked `for update` before `acceptExam` runs. The delete and all the inserts happen in one `sql.begin`.
+- **T13's reviewer check:** `lib/data` does no trimming of its own; the save stores `accepted.exam`.
+- **R12:** `steering/schema.md` describes the new table and the new column.
+- **R11:** all SQL uses the parameterised `sql` template.
+- **S2:** AC-1, AC-2 and AC-3 each have tests with their ID in the name.
+- **T7:** each limit is tested on both sides, and every refusal test checks that nothing was stored.
+- **T5:** test people are fictional, with `@example.org` emails.
 
 ## Verification
 ```
 check-findings · specs/exam/review-findings.md
-  ✓ #1 lib/data/courses.ts:118 · R3 · nit
-Kept 1 · Dropped 0
+Kept 0 · Dropped 0
 ```
 
 ## Decisions
 | # | Finding (file:line · rule) | Decision | Why / how |
 |---|---|---|---|
-| 1 | lib/data/courses.ts:118 · R3 | accept | Fix as suggested: the domain rule returns the trimmed exam and `saveExam` stores that (T13) |
 
-Accepted: 1 of 1
+Accepted: 0 of 0
