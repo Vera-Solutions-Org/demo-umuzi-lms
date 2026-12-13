@@ -1,5 +1,5 @@
 # Tasks: Exam
-> 12 tasks · 4 PRs · Reader: tech lead, approve order and scope
+> 13 tasks · 4 PRs · Reader: tech lead, approve order and scope
 
 ## Plan at a glance
 | # | Task | Layer | Needs | Covers | PR | Risk | Size |
@@ -16,6 +16,7 @@
 | T10 | The exam replaces the Complete button at the end of the course, and submitting it completes the course | BE · UI | T6, T9 | AC-5, AC-6 | 4 | medium | M · ~5 files, ~170 lines |
 | T11 | The exam is the only way to complete a course: the old complete path is gone | BE · UI | T10 | AC-6 | 4 | medium | S · ~6 files, ~80 lines |
 | T12 | The learner sees their score after submitting and when they come back, with no second try | UI | T11 | AC-7, AC-8 | 4 | low | S · ~3 files, ~80 lines |
+| T13 | Fix: the exam's texts are trimmed in one place, the domain rule, and the save stores what the rule returns | Domain · BE | T3 | AC-2, AC-3 | 1 | low | S · ~4 files, ~40 lines |
 
 👤 = needs a person to check or act (see the task's **Needs a person** line).
 
@@ -93,6 +94,20 @@ Short meanings only. The full rules and their reasons live in the linked files.
 - saving six questions, or one with an empty option, is refused and the old exam is unchanged
 
 **Reviewer checks:** the lock is taken before the check and the delete-then-insert is one transaction (R2, R5).
+- [x] done
+
+### T13 · Fix: the exam's texts are trimmed in one place, the domain rule, and the save stores what the rule returns
+**Layer:** Domain · BE · **Needs:** T3 · **Tech:** domain rule returns the trimmed exam · unit test · data function stores the rule's result · data test
+**What changes**
+- Domain: T1's rule, when it accepts an exam, also gives back the exam with its question and option texts trimmed (review finding #1, R3).
+- Backend: T3's save stores the exam the rule gave back and no longer trims texts itself (`lib/data/courses.ts:118`).
+
+**Works when:** the tests show
+- the rule gives back "  What is a ladder?  " as "What is a ladder?", and each option trimmed the same way
+- saving an exam with padded texts stores and reads back the trimmed texts
+- the existing T1 and T3 tests still pass unchanged
+
+**Reviewer checks:** no trimming is left in `lib/data` (R3); existing tests are not weakened (test rule T3).
 - [x] done
 
 ---

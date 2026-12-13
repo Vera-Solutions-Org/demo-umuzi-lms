@@ -24,3 +24,5 @@
 | T3 | AC-2 | AC-2 · refuses six questions and keeps the old exam | Stub `saveExam` stored nothing, so there was no old exam to keep (expected length 2, got 0) | 2026-12-13 |
 | T3 | AC-3 | AC-3 · refuses a question with an empty option and keeps the old exam | Stub `saveExam` stored nothing, so there was no old exam to keep (expected length 2, got 0) | 2026-12-13 |
 | T3 | – | refuses a course that doesn't exist and stores nothing | Stub `saveExam` returned `{ ok: true }` for a missing course | 2026-12-13 |
+| T13 | AC-3 | AC-3 · gives back a valid exam with its texts trimmed | Stub `acceptExam` gave back the exam untrimmed ("  Who do you call first?  ") | 2026-12-13 |
+| T13 | AC-2 | AC-2 · refuses an invalid exam with the rule's reason and no exam | Stub `acceptExam` returned `{ ok: true, exam }` for six questions | 2026-12-13 |

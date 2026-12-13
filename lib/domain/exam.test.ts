@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validExam, type ExamQuestionInput } from "./exam";
+import { acceptExam, validExam, type ExamQuestionInput } from "./exam";
 
 function question(overrides: Partial<ExamQuestionInput> = {}): ExamQuestionInput {
   return {
@@ -80,5 +80,24 @@ describe("validExam", () => {
       ok: false,
       reason: "Question 1, option 3 is longer than 150 characters.",
     });
+  });
+});
+
+describe("acceptExam", () => {
+  // Allowed: padded question and option texts. Checks that acceptExam gives back the exam with every text trimmed (AC-3).
+  it("AC-3 · gives back a valid exam with its texts trimmed", () => {
+    const padded = question({ question: "  Who do you call first?  ", options: [" The site lead ", "A friend ", " Nobody", "The newspaper"] });
+    expect(acceptExam([padded, question()])).toEqual({
+      ok: true,
+      exam: [
+        { question: "Who do you call first?", options: ["The site lead", "A friend", "Nobody", "The newspaper"], correctOption: 1 },
+        question(),
+      ],
+    });
+  });
+
+  // Refused: a sixth question. Checks that acceptExam gives back validExam's reason and no exam (AC-2).
+  it("AC-2 · refuses an invalid exam with the rule's reason and no exam", () => {
+    expect(acceptExam(questions(6))).toEqual({ ok: false, reason: "An exam can have at most 5 questions." });
   });
 });

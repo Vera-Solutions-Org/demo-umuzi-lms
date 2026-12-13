@@ -2,7 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { sql } from "@/lib/db";
 import { canGoLive, slugify, type CourseStatus, type RuleResult } from "@/lib/domain/course";
-import { validExam, type ExamQuestionInput } from "@/lib/domain/exam";
+import { acceptExam, type ExamQuestionInput } from "@/lib/domain/exam";
 import { sanitizeRichText } from "@/lib/domain/rich-text";
 
 // Admin-side reads and writes. Every write is one transaction.
@@ -111,14 +111,14 @@ export async function saveExam(courseId: number, questions: ExamQuestionInput[])
   return sql.begin(async (tx) => {
     const [course] = await tx`select id from courses where id = ${courseId} for update`;
     if (!course) return { ok: false, reason: "Course not found." } as const;
-    const check = validExam(questions);
-    if (!check.ok) return check;
+    const accepted = acceptExam(questions);
+    if (!accepted.ok) return accepted;
     await tx`delete from exam_questions where course_id = ${courseId}`;
-    for (const [i, q] of questions.entries()) {
-      const [o1, o2, o3, o4] = q.options.map((o) => o.trim());
+    for (const [i, q] of accepted.exam.entries()) {
+      const [o1, o2, o3, o4] = q.options;
       await tx`
         insert into exam_questions (course_id, position, question, option_1, option_2, option_3, option_4, correct_option)
-        values (${courseId}, ${i + 1}, ${q.question.trim()}, ${o1}, ${o2}, ${o3}, ${o4}, ${q.correctOption})`;
+        values (${courseId}, ${i + 1}, ${q.question}, ${o1}, ${o2}, ${o3}, ${o4}, ${q.correctOption})`;
     }
     await tx`update courses set updated_at = now() where id = ${courseId}`;
     return { ok: true } as const;

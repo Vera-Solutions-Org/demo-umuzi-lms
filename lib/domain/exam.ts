@@ -14,15 +14,24 @@ export type ExamQuestionInput = {
   correctOption: number;
 };
 
+/** Texts are trimmed here and only here, so a blank-only text counts as empty and is never stored padded. */
+function trimExam(questions: ExamQuestionInput[]): ExamQuestionInput[] {
+  return questions.map((q) => ({
+    question: q.question.trim(),
+    options: q.options.map((o) => o.trim()),
+    correctOption: q.correctOption,
+  }));
+}
+
 /** An exam is one to five questions, each with four filled-in options and one correct (AC-2, AC-3). */
 export function validExam(questions: ExamQuestionInput[]): RuleResult {
   if (questions.length < 1) return { ok: false, reason: "Add at least one question." };
   if (questions.length > MAX_QUESTIONS) {
     return { ok: false, reason: `An exam can have at most ${MAX_QUESTIONS} questions.` };
   }
-  for (const [i, q] of questions.entries()) {
+  for (const [i, q] of trimExam(questions).entries()) {
     const n = i + 1;
-    const text = q.question.trim();
+    const text = q.question;
     if (!text) return { ok: false, reason: `Question ${n} is empty.` };
     if (text.length > MAX_QUESTION_LENGTH) {
       return { ok: false, reason: `Question ${n} is longer than ${MAX_QUESTION_LENGTH} characters.` };
@@ -30,8 +39,7 @@ export function validExam(questions: ExamQuestionInput[]): RuleResult {
     if (q.options.length !== OPTIONS_PER_QUESTION) {
       return { ok: false, reason: `Question ${n} needs exactly ${OPTIONS_PER_QUESTION} options.` };
     }
-    for (const [j, option] of q.options.entries()) {
-      const optionText = option.trim();
+    for (const [j, optionText] of q.options.entries()) {
       if (!optionText) return { ok: false, reason: `Question ${n}, option ${j + 1} is empty.` };
       if (optionText.length > MAX_OPTION_LENGTH) {
         return { ok: false, reason: `Question ${n}, option ${j + 1} is longer than ${MAX_OPTION_LENGTH} characters.` };
@@ -42,4 +50,13 @@ export function validExam(questions: ExamQuestionInput[]): RuleResult {
     }
   }
   return { ok: true };
+}
+
+/** The exam to store: valid by validExam, with every question and option text trimmed. */
+export function acceptExam(
+  questions: ExamQuestionInput[],
+): { ok: true; exam: ExamQuestionInput[] } | { ok: false; reason: string } {
+  const check = validExam(questions);
+  if (!check.ok) return check;
+  return { ok: true, exam: trimExam(questions) };
 }
