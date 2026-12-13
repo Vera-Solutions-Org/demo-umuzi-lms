@@ -40,3 +40,6 @@
 | T5 | AC-4 | AC-4 · saving a valid exam on a Live course replaces it and the course stays Live | Passed before the change; guards that the R6 re-check doesn't block a valid save | 2026-12-13 |
 | T5 | AC-4 | creates a course with rich-text pages, sets it Live, and the learner sees it | "Add an exam before setting the course Live." never shown: the course went Live with no exam | 2026-12-13 |
 | T6 | AC-4 | AC-4 · each seeded Live course has an exam in the exam editor | The seed had no exams: the editor opened Welcome to Launchpad Works with one blank question and no Question 2 | 2026-12-13 |
+| T7 | AC-7 | AC-7 · scores 0 of 1, 1 of 2 and 5 of 5 as 0, 50 and 100 | Stub `examScore` returned 0 for 1 of 2 (expected 50) | 2026-12-13 |
+| T7 | AC-7 | AC-7 · rounds 1 of 3 to 33 and 2 of 3 to 67 | Stub `examScore` returned 0 for 1 of 3 (expected 33) | 2026-12-13 |
+| T7 | AC-7 | AC-7 · refuses 0 of 0 and more right answers than questions | Stub `examScore` returned 0 for 0 of 0 instead of throwing | 2026-12-13 |

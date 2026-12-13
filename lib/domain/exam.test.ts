@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceptExam, validExam, type ExamQuestionInput } from "./exam";
+import { acceptExam, examScore, validExam, type ExamQuestionInput } from "./exam";
 
 function question(overrides: Partial<ExamQuestionInput> = {}): ExamQuestionInput {
   return {
@@ -99,5 +99,27 @@ describe("acceptExam", () => {
   // Refused: a sixth question. Checks that acceptExam gives back validExam's reason and no exam (AC-2).
   it("AC-2 · refuses an invalid exam with the rule's reason and no exam", () => {
     expect(acceptExam(questions(6))).toEqual({ ok: false, reason: "An exam can have at most 5 questions." });
+  });
+});
+
+describe("examScore", () => {
+  // Allowed: whole results. Checks that examScore gives the share of right answers as a percent, every question equal (AC-7).
+  it("AC-7 · scores 0 of 1, 1 of 2 and 5 of 5 as 0, 50 and 100", () => {
+    expect(examScore(0, 1)).toBe(0);
+    expect(examScore(1, 2)).toBe(50);
+    expect(examScore(5, 5)).toBe(100);
+  });
+
+  // Limit: thirds round to the nearest whole percent. Checks that examScore gives 1 of 3 → 33 and 2 of 3 → 67 (AC-7, Q4).
+  it("AC-7 · rounds 1 of 3 to 33 and 2 of 3 to 67", () => {
+    expect(examScore(1, 3)).toBe(33);
+    expect(examScore(2, 3)).toBe(67);
+  });
+
+  // Refused: no questions, or more right than asked. Checks that examScore throws instead of giving a score (AC-7).
+  it("AC-7 · refuses 0 of 0 and more right answers than questions", () => {
+    expect(() => examScore(0, 0)).toThrow(RangeError);
+    expect(() => examScore(4, 3)).toThrow(RangeError);
+    expect(() => examScore(-1, 3)).toThrow(RangeError);
   });
 });

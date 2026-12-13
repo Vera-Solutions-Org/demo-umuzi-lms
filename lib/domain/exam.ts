@@ -60,3 +60,12 @@ export function acceptExam(
   if (!check.ok) return check;
   return { ok: true, exam: trimExam(questions) };
 }
+
+/** The score as a whole percent of right answers, halves rounding up (Q4). Throws for no questions. */
+export function examScore(correct: number, total: number): number {
+  if (!Number.isInteger(total) || total < 1) throw new RangeError("An exam score needs at least one question.");
+  if (!Number.isInteger(correct) || correct < 0 || correct > total) {
+    throw new RangeError("Right answers must be between 0 and the number of questions.");
+  }
+  return Math.round((100 * correct) / total);
+}

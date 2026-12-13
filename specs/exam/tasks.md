@@ -165,7 +165,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 **Works when:** the rule's tests show 0 of 1 → 0, 1 of 3 → 33, 2 of 3 → 67, 1 of 2 → 50, 5 of 5 → 100, and 0 of 0 refused.
 
 **Reviewer checks:** every question weighs the same and rounding matches Q4 (R3).
-- [ ] done
+- [x] done
 
 ### T8 · A learner's course read carries the exam questions and their stored score, never the correct answers
 **Layer:** BE · **Needs:** T3, T5 · **Tech:** learner read change (select list) · data test
