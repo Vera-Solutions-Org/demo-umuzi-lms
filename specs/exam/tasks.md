@@ -222,7 +222,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 **Works when:** the fast tests, type check and browser tests pass with the old action and write gone.
 
 **Reviewer checks:** by reading: no code path writes a completion except the exam submit (the seed script aside) (R5); the removed tests are only the old write's, and each of their refusals is still tested in T9.
-- [ ] done
+- [x] done
 
 ### T12 · The learner sees their score after submitting and when they come back, with no second try
 **Layer:** UI · **Needs:** T11 · **Tech:** done page change · end-of-course result state · browser test

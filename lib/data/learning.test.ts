@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sql } from "@/lib/db";
 import { addPage, createCourse, saveExam, setCourseStatus } from "./courses";
-import { completeCourse, getLiveCourse, submitExam } from "./learning";
+import { getLiveCourse, submitExam } from "./learning";
 
 // Data-layer tests run against a fresh, empty database (see vitest.config.ts): each test makes its own
 // people and courses, with values it sets itself (T4). Copy this file's helpers for new data tests.
@@ -26,30 +26,6 @@ async function liveCourse(title: string) {
   const [{ slug }] = await sql<{ slug: string }[]>`select slug from courses where id = ${id}`;
   return { id, slug };
 }
-
-describe("completeCourse", () => {
-  it("records one completion even when called twice (R9)", async () => {
-    const course = await liveCourse("Completion twice");
-    const learner = await person("learner");
-
-    expect(await completeCourse(course.slug, learner)).toBe(true);
-    expect(await completeCourse(course.slug, learner)).toBe(true);
-
-    const [{ count }] = await sql<{ count: number }[]>`
-      select count(*)::int as count from course_completions where course_id = ${course.id} and learner_id = ${learner}`;
-    expect(count).toBe(1);
-  });
-
-  it("refuses a course that isn't Live (R5, R7)", async () => {
-    const admin = await person("admin");
-    const draft = await createCourse({ title: "Still a draft", summary: "", createdBy: admin });
-    const [{ slug }] = await sql<{ slug: string }[]>`select slug from courses where id = ${draft}`;
-    const learner = await person("learner");
-
-    expect(await completeCourse(slug, learner)).toBe(false);
-    expect(await getLiveCourse(slug, learner)).toBeNull();
-  });
-});
 
 async function draftCourseWithExam(title: string) {
   const admin = await person("admin");

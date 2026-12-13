@@ -60,7 +60,7 @@ export default async function EditCoursePage({ params }: PageProps<"/admin/cours
           {pages.length > 0 && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <CheckCircle2 className="size-4 text-success" />
-              Learners read these in order. The last page ends with a Complete button.
+              Learners read these in order, then take the exam to complete the course.
             </p>
           )}
         </section>

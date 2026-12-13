@@ -5,7 +5,7 @@ Demo repo for NAMI's on-site AIDLC training (3 Dec 2026). **Demo only:** Launchp
 Stepladder is Launchpad Works' small LMS for its volunteers, with two built-in personas (no sign-up, no passwords):
 
 - **System Admin (Sam Ortiz):** creates courses, writes their pages (header + rich text), reorders them, and sets each course to Draft or Live.
-- **Learner (Maya Thompson):** sees Live courses only, reads one page at a time, and clicks **Complete** on the last page. Progress isn't saved: leaving or refreshing starts again at page 1.
+- **Learner (Maya Thompson):** sees Live courses only, reads one page at a time, and after the last page takes the course's exam; submitting it completes the course and shows the score (one try). Progress isn't saved: leaving or refreshing starts again at page 1.
 
 In the workshop we build the **Exam feature** on top of it.
 

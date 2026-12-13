@@ -26,7 +26,7 @@ The two personas are separate halves of the app: `app/admin/**` with `lib/data/c
 | A write that checks a rule first | `setCourseStatus` in `lib/data/courses.ts` (lock with `for update`, call the domain rule, write, all in one `sql.begin`) | `deletePage` in the same file: it never re-checks `canGoLive` (R6 known gap) | R2, R6 |
 | A Server Action | `setStatusAction` in `app/admin/actions.ts` | — | R4 |
 | A learner read | `getLiveCourse` in `lib/data/learning.ts` (Live filter in SQL, `null` → `notFound()`) | Reusing an admin read for learners | R7 |
-| A "once per learner" write | `completeCourse` in `lib/data/learning.ts` with the unique constraint on `course_completions` | Checking for an existing row in code, then inserting | R9 |
+| A "once per learner" write | `submitExam` in `lib/data/learning.ts` with the unique constraint on `course_completions` | Checking for an existing row in code, then inserting | R9 |
 | A client component fed by a page | `CourseReader` and its props built in `app/learn/courses/[slug]/page.tsx` | Passing a whole data row into a client component | R8 |
 | An admin form | `components/admin/page-form.tsx` (controlled state, `useTransition`, inline `role="alert"` error, toast on success) | — | consistency |
 | A destructive admin button | `components/admin/page-list.tsx` (`AlertDialog` to confirm) | — | consistency |
@@ -35,8 +35,8 @@ The two personas are separate halves of the app: `app/admin/**` with `lib/data/c
 
 ## Relationships: what breaks if you touch it
 
-- **Course status.** Learner lists, the learner course page and `completeCourse` all filter on `status = 'live'`. A new "Live course needs X" rule belongs in `lib/domain/course.ts` next to `canGoLive`, and every write that could remove X must re-check it (R6).
-- **The end of a course.** `CourseReader` shows `FinishStep` (`components/app/finish-step.tsx`) on the last page. It's the one place that decides how a course is finished; today it calls `completeCourseAction`. Completion is recorded only by `completeCourse` in `lib/data/learning.ts`, and the "done" page reads it back. Browser tests in `e2e/lms.spec.ts` click the Complete button on the seeded Live courses.
+- **Course status.** Learner lists, the learner course page and `submitExam` all filter on `status = 'live'`. A new "Live course needs X" rule belongs in `lib/domain/course.ts` next to `canGoLive`, and every write that could remove X must re-check it (R6).
+- **The end of a course.** `CourseReader` shows `FinishStep` (`components/app/finish-step.tsx`) on the last page. It's the one place that decides how a course is finished: it shows the course's exam and calls `submitExamAction`. Completion is recorded only by `submitExam` in `lib/data/learning.ts`, which scores the answers against the stored correct options and keeps the first score; the "done" page reads it back. Correct options never reach the learner's browser (R8). Browser tests in `e2e/lms.spec.ts` and `e2e/screens.spec.ts` answer the seeded exams.
 - **Completions are the learning record.** The admin's completion counts and the learner's "Completed" badges both read `course_completions`. Deleting a course deletes its completions (`on delete cascade`).
 - **Rich text.** The editor (`components/admin/rich-text-editor.tsx`), the sanitiser allow-list (`OPTIONS` in `lib/domain/rich-text.ts`) and the reader's typography (`PROSE_CLASSES` in `components/app/prose.ts`) change together (R10).
 - **Seed and browser tests.** `e2e/*.spec.ts` assert on the exact seeded courses in `db/seed/seed.mjs`. Changing the seed means updating those tests in the same change.

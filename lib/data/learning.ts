@@ -106,19 +106,3 @@ export async function submitExam(slug: string, learnerId: number, answers: ExamA
     return { ok: true, scorePercent: stored.scorePercent } as const;
   });
 }
-
-/**
- * Records that the learner finished a Live course. Safe to call twice: the first completion stays.
- * Returns false if the course isn't Live (or doesn't exist).
- */
-export async function completeCourse(slug: string, learnerId: number): Promise<boolean> {
-  return sql.begin(async (tx) => {
-    // Lock the course row, so it can't be set back to Draft between this check and the insert (R2).
-    const [course] = await tx<{ id: number }[]>`select id from courses where slug = ${slug} and status = 'live' for update`;
-    if (!course) return false;
-    await tx`
-      insert into course_completions (course_id, learner_id) values (${course.id}, ${learnerId})
-      on conflict (course_id, learner_id) do nothing`;
-    return true;
-  });
-}
