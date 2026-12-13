@@ -1,8 +1,10 @@
 // Deterministic demo data for Stepladder. Everything here is fictional:
 // Launchpad Works, every person and every course.
 //
-// On purpose for the workshop: the three Live courses have NO exam (the Exam feature is built live),
-// and "Grant Reporting Basics" is a Draft with no pages (it can't go Live yet).
+// Each of the three Live courses has a short made-up exam (a Live course needs one). The browser tests answer
+// Volunteer Safety Essentials' three questions, so change them together. "Grant Reporting Basics" is a Draft
+// with no pages (it can't go Live yet). Maya's completion of the welcome course has no score: it stands for a
+// completion from before exams.
 
 export const PEOPLE = [
   { name: "Sam Ortiz", email: "sam.ortiz@launchpadworks.example", role: "admin" },
@@ -23,6 +25,18 @@ export const COURSES = [
     title: "Welcome to Launchpad Works",
     summary: "Who we are, who we help, and how your first month as a volunteer will go.",
     status: "live",
+    exam: [
+      {
+        question: "Who does Launchpad Works help?",
+        options: ["Only school leavers", "People getting ready for interviews and work", "Only employers", "Only volunteers"],
+        correctOption: 2,
+      },
+      {
+        question: "If something feels off during a session, who do you ask first?",
+        options: ["The participant", "Nobody", "The session lead", "A friend outside the team"],
+        correctOption: 3,
+      },
+    ],
     pages: [
       {
         header: "Our mission",
@@ -55,6 +69,23 @@ export const COURSES = [
     title: "Volunteer Safety Essentials",
     summary: "Keep yourself, your team and the people we work with safe in every session.",
     status: "live",
+    exam: [
+      {
+        question: "Where should you meet a participant?",
+        options: ["At your home", "At their home", "In a centre or an agreed public space", "Anywhere quiet"],
+        correctOption: 3,
+      },
+      {
+        question: "Which account do you use to message a participant?",
+        options: ["Your Launchpad Works account", "Your personal phone number", "Your social media", "Any of these"],
+        correctOption: 1,
+      },
+      {
+        question: "When do you report an incident?",
+        options: ["At the end of the month", "Only if someone is hurt", "Never", "The same day"],
+        correctOption: 4,
+      },
+    ],
     pages: [
       {
         header: "Why safety comes first",
@@ -86,6 +117,18 @@ export const COURSES = [
     title: "Protecting Personal Information",
     summary: "How we handle the CVs, contact details and stories participants trust us with.",
     status: "live",
+    exam: [
+      {
+        question: "Where should participants' CVs be kept?",
+        options: ["On the shared drive", "In your personal email", "At your home", "In a chat app"],
+        correctOption: 1,
+      },
+      {
+        question: "You sent an email to the wrong person. What do you do?",
+        options: ["Wait and see", "Delete it and say nothing", "Tell your coordinator straight away", "Ask the participant to ignore it"],
+        correctOption: 3,
+      },
+    ],
     pages: [
       {
         header: "Why it matters",
@@ -165,6 +208,7 @@ export async function seed(sql) {
 
     const courseIds = {};
     let pageCount = 0;
+    let questionCount = 0;
     for (const [i, c] of COURSES.entries()) {
       const created = new Date(now - (40 - i * 5) * DAY);
       const [row] = await tx`
@@ -176,6 +220,12 @@ export async function seed(sql) {
         await tx`insert into course_pages (course_id, position, header, body_html) values (${row.id}, ${j + 1}, ${page.header}, ${page.body})`;
         pageCount++;
       }
+      for (const [j, q] of (c.exam ?? []).entries()) {
+        const [o1, o2, o3, o4] = q.options;
+        await tx`insert into exam_questions (course_id, position, question, option_1, option_2, option_3, option_4, correct_option)
+                 values (${row.id}, ${j + 1}, ${q.question}, ${o1}, ${o2}, ${o3}, ${o4}, ${q.correctOption})`;
+        questionCount++;
+      }
     }
 
     for (const [slug, email, daysAgo] of COMPLETIONS) {
@@ -183,6 +233,6 @@ export async function seed(sql) {
                values (${courseIds[slug]}, ${ids[email]}, ${new Date(now - daysAgo * DAY)})`;
     }
 
-    return { people: PEOPLE.length, courses: COURSES.length, pages: pageCount, completions: COMPLETIONS.length };
+    return { people: PEOPLE.length, courses: COURSES.length, pages: pageCount, questions: questionCount, completions: COMPLETIONS.length };
   });
 }

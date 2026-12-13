@@ -39,3 +39,4 @@
 | T5 | AC-4 | AC-4 · saving six questions on a Live course is refused and the course stays Live | Passed before the change: `validExam` already refuses six questions | 2026-12-13 |
 | T5 | AC-4 | AC-4 · saving a valid exam on a Live course replaces it and the course stays Live | Passed before the change; guards that the R6 re-check doesn't block a valid save | 2026-12-13 |
 | T5 | AC-4 | creates a course with rich-text pages, sets it Live, and the learner sees it | "Add an exam before setting the course Live." never shown: the course went Live with no exam | 2026-12-13 |
+| T6 | AC-4 | AC-4 · each seeded Live course has an exam in the exam editor | The seed had no exams: the editor opened Welcome to Launchpad Works with one blank question and no Question 2 | 2026-12-13 |

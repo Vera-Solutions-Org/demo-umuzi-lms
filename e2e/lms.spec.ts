@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { COURSES } from "../db/seed/seed.mjs";
 import { continueAs, fillQuestion, switchPersona } from "./helpers";
 
 // One shared, freshly seeded database (e2e/test-server.mjs). Tests run in order, one at a time.
@@ -95,6 +96,26 @@ test.describe("learner", () => {
 });
 
 test.describe("admin", () => {
+  // Allowed: the seeded Live courses. Checks that each one opens in the exam editor with its seeded exam (AC-4).
+  test("AC-4 · each seeded Live course has an exam in the exam editor", async ({ page }) => {
+    const live = COURSES.filter((c) => c.status === "live");
+    expect(live).toHaveLength(3);
+    await continueAs(page, "admin");
+    for (const course of live) {
+      await page.goto("/admin");
+      await page.getByTestId("admin-course-row").filter({ hasText: course.title }).click();
+      await page.getByRole("link", { name: "Exam", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Exam", exact: true })).toBeVisible();
+      for (const [i, q] of (course.exam ?? []).entries()) {
+        await expect(page.getByLabel(`Question ${i + 1}`, { exact: true })).toHaveValue(q.question);
+        await expect(page.getByLabel(`Question ${i + 1}: option ${q.correctOption} is correct`)).toBeChecked();
+      }
+      const count = course.slug === "volunteer-safety-essentials" ? 3 : 2;
+      await expect(page.getByLabel(`Question ${count}`, { exact: true })).not.toHaveValue("");
+      await expect(page.getByLabel(`Question ${count + 1}`, { exact: true })).toHaveCount(0);
+    }
+  });
+
   test("creates a course with rich-text pages, sets it Live, and the learner sees it", async ({ page }) => {
     await continueAs(page, "admin");
     await page.getByRole("link", { name: "New course" }).click();

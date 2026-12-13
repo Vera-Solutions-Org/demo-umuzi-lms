@@ -151,7 +151,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 **Works when:** a new browser test opens each seeded Live course's exam editor as an admin and sees its questions; the existing browser tests still pass.
 
 **Reviewer checks:** the questions are made up and fit each course's subject; nothing real in them.
-- [ ] done
+- [x] done
 
 ---
 ## PR 3 · The server scores an exam and records the completion
