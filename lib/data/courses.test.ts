@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sql } from "@/lib/db";
-import { createCourse } from "./courses";
+import type { ExamQuestionInput } from "@/lib/domain/exam";
+import { createCourse, getExamForAdmin, saveExam } from "./courses";
 
 // Data-layer tests for the admin side, against a fresh, empty database (see vitest.config.ts): each test
 // makes its own people and courses, with values it sets itself (T4). Helpers copied from learning.test.ts.
@@ -122,5 +123,80 @@ describe("course_completions.score_percent", () => {
     await expect(completion(101)).rejects.toThrow(/check constraint/);
     expect(await completionCount(-1)).toBe(0);
     expect(await completionCount(101)).toBe(0);
+  });
+});
+
+function examQuestion(text: string, correctOption = 1): ExamQuestionInput {
+  return { question: text, options: [`${text} A`, `${text} B`, `${text} C`, `${text} D`], correctOption };
+}
+
+function exam(count: number): ExamQuestionInput[] {
+  return Array.from({ length: count }, (_, i) => examQuestion(`Question ${i + 1}`));
+}
+
+describe("saveExam and getExamForAdmin", () => {
+  // Allowed: a three-question exam. Checks that saveExam stores it and getExamForAdmin returns it in order, trimmed, correct options included (AC-1).
+  it("AC-1 · saves a three-question exam and reads it back in order", async () => {
+    const course = await draftCourse("Three questions");
+    const result = await saveExam(course, [
+      { question: "  Where is the first-aid kit?  ", options: [" Kitchen ", "Office", "Van", "Gate"], correctOption: 3 },
+      examQuestion("Who signs the visitor book?", 2),
+      examQuestion("When do we lock the gate?", 4),
+    ]);
+    expect(result).toEqual({ ok: true });
+    expect(await getExamForAdmin(course)).toEqual([
+      { position: 1, question: "Where is the first-aid kit?", options: ["Kitchen", "Office", "Van", "Gate"], correctOption: 3 },
+      { position: 2, ...examQuestion("Who signs the visitor book?", 2) },
+      { position: 3, ...examQuestion("When do we lock the gate?", 4) },
+    ]);
+  });
+
+  // Allowed: a two-question exam over a three-question one. Checks that saveExam replaces the whole exam (AC-1).
+  it("AC-1 · saving two questions over three leaves exactly the two", async () => {
+    const course = await draftCourse("Replace three with two");
+    expect(await saveExam(course, exam(3))).toEqual({ ok: true });
+    expect(await saveExam(course, [examQuestion("New first"), examQuestion("New second")])).toEqual({ ok: true });
+    expect(await getExamForAdmin(course)).toEqual([
+      { position: 1, ...examQuestion("New first") },
+      { position: 2, ...examQuestion("New second") },
+    ]);
+  });
+
+  // Limit: five questions accepted. Checks that saveExam stores the largest exam (AC-2).
+  it("AC-2 · saves a five-question exam", async () => {
+    const course = await draftCourse("Five questions");
+    expect(await saveExam(course, exam(5))).toEqual({ ok: true });
+    expect(await questionCount(course)).toBe(5);
+  });
+
+  // Refused: a sixth question. Checks that saving an exam rejects it and keeps the stored exam unchanged (AC-2).
+  it("AC-2 · refuses six questions and keeps the old exam", async () => {
+    const course = await draftCourse("Six questions");
+    await saveExam(course, exam(2));
+    const before = await getExamForAdmin(course);
+    expect(before).toHaveLength(2);
+    expect(await saveExam(course, exam(6))).toEqual({ ok: false, reason: "An exam can have at most 5 questions." });
+    expect(await getExamForAdmin(course)).toEqual(before);
+  });
+
+  // Refused: an empty option. Checks that saving an exam rejects it and keeps the stored exam unchanged (AC-3).
+  it("AC-3 · refuses a question with an empty option and keeps the old exam", async () => {
+    const course = await draftCourse("Empty option");
+    await saveExam(course, exam(2));
+    const before = await getExamForAdmin(course);
+    expect(before).toHaveLength(2);
+    const broken = { ...examQuestion("Broken"), options: ["A", "B", "", "D"] };
+    expect(await saveExam(course, [examQuestion("Fine"), broken])).toEqual({
+      ok: false,
+      reason: "Question 2, option 3 is empty.",
+    });
+    expect(await getExamForAdmin(course)).toEqual(before);
+  });
+
+  // Refused: a course that doesn't exist. Checks that saveExam stores nothing for it.
+  it("refuses a course that doesn't exist and stores nothing", async () => {
+    const missing = 999_999;
+    expect(await saveExam(missing, exam(1))).toEqual({ ok: false, reason: "Course not found." });
+    expect(await questionCount(missing)).toBe(0);
   });
 });

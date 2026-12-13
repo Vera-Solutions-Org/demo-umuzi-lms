@@ -93,7 +93,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 - saving six questions, or one with an empty option, is refused and the old exam is unchanged
 
 **Reviewer checks:** the lock is taken before the check and the delete-then-insert is one transaction (R2, R5).
-- [ ] done
+- [x] done
 
 ---
 ## PR 2 · Admins write exams, and a Live course must have one

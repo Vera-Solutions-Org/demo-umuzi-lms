@@ -18,3 +18,9 @@
 | T2 | – | deletes a course's questions with the course | Stub table had no cascade: 1 question left after the course was deleted | 2026-12-13 |
 | T2 | – | stores scores 0 and 100, and no score | Passed on the stub column; its red comes from the refusal test beside it | 2026-12-13 |
 | T2 | – | refuses scores -1 and 101 | Stub column had no check: score -1 was stored | 2026-12-13 |
+| T3 | AC-1 | AC-1 · saves a three-question exam and reads it back in order | Stub `getExamForAdmin` returned `[]` | 2026-12-13 |
+| T3 | AC-1 | AC-1 · saving two questions over three leaves exactly the two | Stub `getExamForAdmin` returned `[]` | 2026-12-13 |
+| T3 | AC-2 | AC-2 · saves a five-question exam | Stub `saveExam` stored nothing: 0 questions, expected 5 | 2026-12-13 |
+| T3 | AC-2 | AC-2 · refuses six questions and keeps the old exam | Stub `saveExam` stored nothing, so there was no old exam to keep (expected length 2, got 0) | 2026-12-13 |
+| T3 | AC-3 | AC-3 · refuses a question with an empty option and keeps the old exam | Stub `saveExam` stored nothing, so there was no old exam to keep (expected length 2, got 0) | 2026-12-13 |
+| T3 | – | refuses a course that doesn't exist and stores nothing | Stub `saveExam` returned `{ ok: true }` for a missing course | 2026-12-13 |
