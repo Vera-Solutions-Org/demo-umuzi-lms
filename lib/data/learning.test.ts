@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sql } from "@/lib/db";
 import { addPage, createCourse, saveExam, setCourseStatus } from "./courses";
-import { completeCourse, getLiveCourse } from "./learning";
+import { completeCourse, getLiveCourse, submitExam } from "./learning";
 
 // Data-layer tests run against a fresh, empty database (see vitest.config.ts): each test makes its own
 // people and courses, with values it sets itself (T4). Copy this file's helpers for new data tests.
@@ -112,5 +112,99 @@ describe("getLiveCourse: exam and score", () => {
     const draft = await draftCourseWithExam("Draft with exam");
     const learner = await person("learner");
     expect(await getLiveCourse(draft.slug, learner)).toBeNull();
+  });
+});
+
+async function completionOf(courseId: number, learnerId: number) {
+  return sql<{ score: number | null }[]>`
+    select score_percent as score from course_completions where course_id = ${courseId} and learner_id = ${learnerId}`;
+}
+
+/** A Live course with three questions whose correct options are 2, 3 and 1. */
+async function threeQuestionCourse(title: string) {
+  const course = await liveCourse(title);
+  await saveExam(course.id, [
+    { question: "Where is the first-aid kit?", options: ["Kitchen", "Office", "Van", "Gate"], correctOption: 2 },
+    { question: "Who signs visitors in?", options: ["Anyone", "Nobody", "The lead", "A visitor"], correctOption: 3 },
+    { question: "When is the gate locked?", options: ["At 9", "Never", "At 6", "At noon"], correctOption: 1 },
+  ]);
+  return course;
+}
+
+const twoOfThreeRight = [
+  { position: 1, option: 2 },
+  { position: 2, option: 3 },
+  { position: 3, option: 4 },
+];
+
+describe("submitExam", () => {
+  // Allowed: all three answered, two right. Checks that submitExam records the completion with the score it computes (AC-6, AC-7).
+  it("AC-6 · answering all three questions with two right records a completion with score 67", async () => {
+    const course = await threeQuestionCourse("Submit two of three");
+    const learner = await person("learner");
+    expect(await submitExam(course.slug, learner, twoOfThreeRight)).toEqual({ ok: true, scorePercent: 67 });
+    expect(await completionOf(course.id, learner)).toEqual([{ score: 67 }]);
+  });
+
+  // Refused: a missing answer. Checks that submitExam refuses it and records no completion (AC-6, Q5).
+  it("AC-6 · refuses a missing answer and records no completion", async () => {
+    const course = await threeQuestionCourse("Submit missing answer");
+    const learner = await person("learner");
+    const result = await submitExam(course.slug, learner, twoOfThreeRight.slice(0, 2));
+    expect(result).toEqual({ ok: false, reason: "Answer every question before submitting." });
+    expect(await completionOf(course.id, learner)).toEqual([]);
+  });
+
+  // Refused: an answer for a question the course doesn't have, or a repeated one. Checks that submitExam records no completion (AC-6).
+  it("AC-6 · refuses an answer for a question the course doesn't have, or two for one question", async () => {
+    const course = await threeQuestionCourse("Submit extra answer");
+    const learner = await person("learner");
+    expect((await submitExam(course.slug, learner, [...twoOfThreeRight, { position: 4, option: 1 }])).ok).toBe(false);
+    expect((await submitExam(course.slug, learner, [...twoOfThreeRight, { position: 1, option: 1 }])).ok).toBe(false);
+    expect(
+      (await submitExam(course.slug, learner, [{ position: 1, option: 2 }, { position: 1, option: 2 }, { position: 3, option: 1 }])).ok,
+    ).toBe(false);
+    expect(await completionOf(course.id, learner)).toEqual([]);
+  });
+
+  // Limit: options 1 and 4 accepted, 0 and 5 refused. Checks that submitExam records nothing for an option outside 1 to 4 (AC-6).
+  it("AC-6 · refuses option 0 or 5 and records no completion; accepts 1 and 4", async () => {
+    const course = await threeQuestionCourse("Submit option range");
+    const learner = await person("learner");
+    for (const option of [0, 5]) {
+      const answers = [{ position: 1, option }, ...twoOfThreeRight.slice(1)];
+      expect((await submitExam(course.slug, learner, answers)).ok).toBe(false);
+    }
+    expect(await completionOf(course.id, learner)).toEqual([]);
+    const edges = [{ position: 1, option: 1 }, { position: 2, option: 4 }, { position: 3, option: 1 }];
+    expect(await submitExam(course.slug, learner, edges)).toEqual({ ok: true, scorePercent: 33 });
+  });
+
+  // Refused: a Draft course. Checks that submitExam records no completion for a course learners can't see (AC-6, R5, R7).
+  it("AC-6 · refuses a Draft course and records no completion", async () => {
+    const draft = await draftCourseWithExam("Submit to a draft");
+    const learner = await person("learner");
+    const result = await submitExam(draft.slug, learner, [{ position: 1, option: 1 }]);
+    expect(result).toEqual({ ok: false, reason: "This course is no longer available." });
+    expect(await completionOf(draft.id, learner)).toEqual([]);
+  });
+
+  // Refused: a Live course with no questions. Checks that submitExam records no completion without an exam (AC-6).
+  it("AC-6 · refuses a course with no questions and records no completion", async () => {
+    const course = await liveCourse("Submit without exam");
+    await sql`delete from exam_questions where course_id = ${course.id}`;
+    const learner = await person("learner");
+    expect(await submitExam(course.slug, learner, [])).toEqual({ ok: false, reason: "This course has no exam." });
+    expect(await completionOf(course.id, learner)).toEqual([]);
+  });
+
+  // Refused: a second submit with different answers. Checks that submitExam keeps and returns the first score (AC-8, R9).
+  it("AC-8 · a second submit with different answers keeps the first score", async () => {
+    const course = await threeQuestionCourse("Submit twice");
+    const learner = await person("learner");
+    expect(await submitExam(course.slug, learner, twoOfThreeRight)).toEqual({ ok: true, scorePercent: 67 });
+    const allRight = [{ position: 1, option: 2 }, { position: 2, option: 3 }, { position: 3, option: 1 }];
+    expect(await submitExam(course.slug, learner, allRight)).toEqual({ ok: true, scorePercent: 67 });
+    expect(await completionOf(course.id, learner)).toEqual([{ score: 67 }]);
   });
 });

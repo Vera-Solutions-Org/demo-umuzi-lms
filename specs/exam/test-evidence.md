@@ -47,3 +47,10 @@
 | T8 | AC-7 | AC-7 · returns the learner's stored score | Stub `getLiveCourse` returned `scorePercent: null` for a stored 67 | 2026-12-13 |
 | T8 | AC-7 | AC-7 · returns no score for a completion without one, or for no completion | Passed on the stub (it always gave null); its red comes from the stored-score test beside it | 2026-12-13 |
 | T8 | AC-5 | AC-5 · returns nothing for a Draft course with an exam | Passed before the change (the Live filter in SQL was already there); guards R7 with questions present | 2026-12-13 |
+| T9 | AC-6 | AC-6 · answering all three questions with two right records a completion with score 67 | Stub `submitExam` returned `{ ok: false, reason: "" }` | 2026-12-13 |
+| T9 | AC-6 | AC-6 · refuses a missing answer and records no completion | Stub `submitExam` gave an empty reason, not "Answer every question before submitting." | 2026-12-13 |
+| T9 | AC-6 | AC-6 · refuses an answer for a question the course doesn't have, or two for one question | Passed on the stub (it refuses everything); its red comes from the allowed tests beside it | 2026-12-13 |
+| T9 | AC-6 | AC-6 · refuses option 0 or 5 and records no completion; accepts 1 and 4 | Stub `submitExam` refused options 1 and 4 too (expected score 33) | 2026-12-13 |
+| T9 | AC-6 | AC-6 · refuses a Draft course and records no completion | Stub `submitExam` gave an empty reason, not "This course is no longer available." | 2026-12-13 |
+| T9 | AC-6 | AC-6 · refuses a course with no questions and records no completion | Stub `submitExam` gave an empty reason, not "This course has no exam." | 2026-12-13 |
+| T9 | AC-8 | AC-8 · a second submit with different answers keeps the first score | Stub `submitExam` recorded nothing: first submit returned `{ ok: false }` | 2026-12-13 |

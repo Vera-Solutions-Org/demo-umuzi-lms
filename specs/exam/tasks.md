@@ -194,7 +194,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 
 **Reviewer checks:** the server computes the score from the stored correct options, never from the browser, and "once" is the existing unique constraint (R5, R9, R2).
 **👤 Needs a person:** this is now how completions are recorded; check the refusals and the conflict handling.
-- [ ] done
+- [x] done
 
 ---
 ## PR 4 · Learners take the exam and see their score
