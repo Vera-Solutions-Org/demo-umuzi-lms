@@ -79,7 +79,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 
 **Reviewer checks:** what must always hold is a database check, not only code (TQ1, R12).
 **👤 Needs a person:** a migration someone runs; it only adds a table and a nullable column.
-- [ ] done
+- [x] done
 
 ### T3 · An admin's exam is saved whole, replacing the old one, and an invalid exam stores nothing
 **Layer:** BE · **Needs:** T1, T2 · **Tech:** admin read · write in one transaction · row lock on the course · domain rule call · data test
