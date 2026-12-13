@@ -2,6 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { sql } from "@/lib/db";
 import { canGoLive, slugify, type CourseStatus, type RuleResult } from "@/lib/domain/course";
+import { acceptExam, type ExamQuestionInput } from "@/lib/domain/exam";
 import { sanitizeRichText } from "@/lib/domain/rich-text";
 
 // Admin-side reads and writes. Every write is one transaction.
@@ -19,6 +20,8 @@ export type AdminCourse = {
 
 export type PageSummary = { id: number; position: number; header: string; updatedAt: Date };
 export type PageDetail = { id: number; courseId: number; position: number; header: string; bodyHtml: string };
+/** One exam question as the admin sees it, correct option included. Never give this to a learner (R8). */
+export type AdminExamQuestion = ExamQuestionInput & { position: number };
 
 export async function listCoursesForAdmin(): Promise<AdminCourse[]> {
   await connection();
@@ -85,6 +88,39 @@ export async function setCourseStatus(id: number, status: CourseStatus): Promise
       if (!check.ok) return check;
     }
     await tx`update courses set status = ${status}, updated_at = now() where id = ${id}`;
+    return { ok: true } as const;
+  });
+}
+
+/** A course's exam in order, correct options included. Admin only. */
+export async function getExamForAdmin(courseId: number): Promise<AdminExamQuestion[]> {
+  await connection();
+  const rows = await sql<{ position: number; question: string; o1: string; o2: string; o3: string; o4: string; correctOption: number }[]>`
+    select position, question, option_1 as o1, option_2 as o2, option_3 as o3, option_4 as o4, correct_option as "correctOption"
+    from exam_questions where course_id = ${courseId} order by position`;
+  return rows.map((r) => ({
+    position: r.position,
+    question: r.question,
+    options: [r.o1, r.o2, r.o3, r.o4],
+    correctOption: r.correctOption,
+  }));
+}
+
+/** Replaces a course's whole exam. Refuses an invalid exam with the rule's reason and keeps the old one. */
+export async function saveExam(courseId: number, questions: ExamQuestionInput[]): Promise<RuleResult> {
+  return sql.begin(async (tx) => {
+    const [course] = await tx`select id from courses where id = ${courseId} for update`;
+    if (!course) return { ok: false, reason: "Course not found." } as const;
+    const accepted = acceptExam(questions);
+    if (!accepted.ok) return accepted;
+    await tx`delete from exam_questions where course_id = ${courseId}`;
+    for (const [i, q] of accepted.exam.entries()) {
+      const [o1, o2, o3, o4] = q.options;
+      await tx`
+        insert into exam_questions (course_id, position, question, option_1, option_2, option_3, option_4, correct_option)
+        values (${courseId}, ${i + 1}, ${q.question}, ${o1}, ${o2}, ${o3}, ${o4}, ${q.correctOption})`;
+    }
+    await tx`update courses set updated_at = now() where id = ${courseId}`;
     return { ok: true } as const;
   });
 }

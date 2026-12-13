@@ -1,0 +1,28 @@
+| Task | AC | Test | Failed first (why) | Passed |
+|---|---|---|---|---|
+| T1 | AC-2 | AC-2 · accepts one question and five questions | Passed on the stub (it accepts everything); its red comes from the refusal tests beside it | 2026-12-13 |
+| T1 | AC-2 | AC-2 · refuses an exam with no questions | Stub `validExam` returned `{ ok: true }` for an empty exam | 2026-12-13 |
+| T1 | AC-2 | AC-2 · refuses an exam with six questions | Stub `validExam` returned `{ ok: true }` for six questions | 2026-12-13 |
+| T1 | AC-3 | AC-3 · refuses a question with three options | Stub `validExam` returned `{ ok: true }` for three options | 2026-12-13 |
+| T1 | AC-3 | AC-3 · refuses an empty option and a blank-only option | Stub `validExam` returned `{ ok: true }` for an empty option | 2026-12-13 |
+| T1 | – | refuses a blank-only question text | Stub `validExam` returned `{ ok: true }` for a blank question | 2026-12-13 |
+| T1 | AC-3 | AC-3 · accepts correct option 1 and 4, refuses 0, 5 and 2.5 | Stub `validExam` returned `{ ok: true }` for correct option 0 | 2026-12-13 |
+| T1 | – | accepts a 300-character question and refuses 301 | Stub `validExam` returned `{ ok: true }` for a 301-character question | 2026-12-13 |
+| T1 | – | accepts a 150-character option and refuses 151 | Stub `validExam` returned `{ ok: true }` for a 151-character option | 2026-12-13 |
+| T2 | AC-2 | AC-2 · stores questions at positions 1 and 5 | Passed on the stub table (no checks); its red comes from the refusal tests beside it | 2026-12-13 |
+| T2 | AC-2 | AC-2 · refuses a question at position 0 or 6 | Stub table had no position check: insert at 0 resolved instead of rejecting | 2026-12-13 |
+| T2 | AC-2 | AC-2 · refuses a second question at the same position | Stub table had no unique (course, position): second insert resolved | 2026-12-13 |
+| T2 | AC-3 | AC-3 · stores correct options 1 and 4 | Passed on the stub table (no checks); its red comes from the refusal tests beside it | 2026-12-13 |
+| T2 | AC-3 | AC-3 · refuses correct option 0 or 5 | Stub table had no correct-option check: insert with 0 resolved | 2026-12-13 |
+| T2 | AC-3 | AC-3 · refuses a question with a missing option | Stub table allowed a null option: insert resolved | 2026-12-13 |
+| T2 | – | deletes a course's questions with the course | Stub table had no cascade: 1 question left after the course was deleted | 2026-12-13 |
+| T2 | – | stores scores 0 and 100, and no score | Passed on the stub column; its red comes from the refusal test beside it | 2026-12-13 |
+| T2 | – | refuses scores -1 and 101 | Stub column had no check: score -1 was stored | 2026-12-13 |
+| T3 | AC-1 | AC-1 · saves a three-question exam and reads it back in order | Stub `getExamForAdmin` returned `[]` | 2026-12-13 |
+| T3 | AC-1 | AC-1 · saving two questions over three leaves exactly the two | Stub `getExamForAdmin` returned `[]` | 2026-12-13 |
+| T3 | AC-2 | AC-2 · saves a five-question exam | Stub `saveExam` stored nothing: 0 questions, expected 5 | 2026-12-13 |
+| T3 | AC-2 | AC-2 · refuses six questions and keeps the old exam | Stub `saveExam` stored nothing, so there was no old exam to keep (expected length 2, got 0) | 2026-12-13 |
+| T3 | AC-3 | AC-3 · refuses a question with an empty option and keeps the old exam | Stub `saveExam` stored nothing, so there was no old exam to keep (expected length 2, got 0) | 2026-12-13 |
+| T3 | – | refuses a course that doesn't exist and stores nothing | Stub `saveExam` returned `{ ok: true }` for a missing course | 2026-12-13 |
+| T13 | AC-3 | AC-3 · gives back a valid exam with its texts trimmed | Stub `acceptExam` gave back the exam untrimmed ("  Who do you call first?  ") | 2026-12-13 |
+| T13 | AC-2 | AC-2 · refuses an invalid exam with the rule's reason and no exam | Stub `acceptExam` returned `{ ok: true, exam }` for six questions | 2026-12-13 |
