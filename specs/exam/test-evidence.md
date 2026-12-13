@@ -43,3 +43,7 @@
 | T7 | AC-7 | AC-7 · scores 0 of 1, 1 of 2 and 5 of 5 as 0, 50 and 100 | Stub `examScore` returned 0 for 1 of 2 (expected 50) | 2026-12-13 |
 | T7 | AC-7 | AC-7 · rounds 1 of 3 to 33 and 2 of 3 to 67 | Stub `examScore` returned 0 for 1 of 3 (expected 33) | 2026-12-13 |
 | T7 | AC-7 | AC-7 · refuses 0 of 0 and more right answers than questions | Stub `examScore` returned 0 for 0 of 0 instead of throwing | 2026-12-13 |
+| T8 | AC-5 | AC-5 · returns a Live course's questions in order with their options and no correct option | Stub `getLiveCourse` returned `exam: []` | 2026-12-13 |
+| T8 | AC-7 | AC-7 · returns the learner's stored score | Stub `getLiveCourse` returned `scorePercent: null` for a stored 67 | 2026-12-13 |
+| T8 | AC-7 | AC-7 · returns no score for a completion without one, or for no completion | Passed on the stub (it always gave null); its red comes from the stored-score test beside it | 2026-12-13 |
+| T8 | AC-5 | AC-5 · returns nothing for a Draft course with an exam | Passed before the change (the Live filter in SQL was already there); guards R7 with questions present | 2026-12-13 |

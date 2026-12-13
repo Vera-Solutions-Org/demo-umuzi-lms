@@ -179,7 +179,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 
 **Reviewer checks:** the correct option is never selected in the learner read, so it can't reach the browser (R8, R7).
 **👤 Needs a person:** this decides what a learner's browser can see; check the selected columns.
-- [ ] done
+- [x] done
 
 ### T9 · Submitting answers records the completion with its score, once, only for a fully answered Live course
 **Layer:** BE · **Needs:** T7, T8 · **Tech:** write in one transaction · row lock on the Live course · answer coverage check · insert on conflict do nothing · data test
