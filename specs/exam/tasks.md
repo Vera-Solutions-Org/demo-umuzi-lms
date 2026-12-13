@@ -141,7 +141,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 
 **Reviewer checks:** the rule lives in one place and both writes call it (R3, R6); existing tests are extended, not weakened (test rule T3); by hand, on a local database with one Live course with questions and one without, running the migration moves only the second to Draft.
 **👤 Needs a person:** a migration someone runs: on the deployed demo it moves Live courses without an exam to Draft, which only an admin can undo by hand after adding an exam; also check the rule's reason text.
-- [ ] done
+- [x] done
 
 ### T6 · The demo's three Live courses each have an exam
 **Layer:** Seed · **Needs:** T4 · **Tech:** seed change · browser test

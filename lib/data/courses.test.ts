@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sql } from "@/lib/db";
 import type { ExamQuestionInput } from "@/lib/domain/exam";
-import { createCourse, getExamForAdmin, saveExam } from "./courses";
+import { addPage, createCourse, getExamForAdmin, saveExam, setCourseStatus } from "./courses";
 
 // Data-layer tests for the admin side, against a fresh, empty database (see vitest.config.ts): each test
 // makes its own people and courses, with values it sets itself (T4). Helpers copied from learning.test.ts.
@@ -198,5 +198,76 @@ describe("saveExam and getExamForAdmin", () => {
     const missing = 999_999;
     expect(await saveExam(missing, exam(1))).toEqual({ ok: false, reason: "Course not found." });
     expect(await questionCount(missing)).toBe(0);
+  });
+});
+
+async function courseWithPage(title: string) {
+  const course = await draftCourse(title);
+  await addPage(course, { header: "Only page", bodyHtml: "<p>Hello</p>" });
+  return course;
+}
+
+async function status(courseId: number) {
+  const [row] = await sql<{ status: string }[]>`select status from courses where id = ${courseId}`;
+  return row.status;
+}
+
+describe("going Live needs an exam", () => {
+  // Refused: pages but no exam. Checks that setCourseStatus keeps the course Draft and gives the exam reason (AC-4).
+  it("AC-4 · a course with pages and no exam stays Draft", async () => {
+    const course = await courseWithPage("No exam yet");
+    expect(await setCourseStatus(course, "live")).toEqual({ ok: false, reason: "Add an exam before setting the course Live." });
+    expect(await status(course)).toBe("draft");
+  });
+
+  // Allowed: pages and an exam. Checks that setCourseStatus sets the course Live (AC-4).
+  it("AC-4 · a course with pages and an exam goes Live", async () => {
+    const course = await courseWithPage("Pages and exam");
+    await saveExam(course, exam(1));
+    expect(await setCourseStatus(course, "live")).toEqual({ ok: true });
+    expect(await status(course)).toBe("live");
+  });
+
+  // Refused: an exam but no pages. Checks that setCourseStatus still gives the page reason and keeps the course Draft (AC-4).
+  it("AC-4 · a course with an exam but no pages gets the page reason", async () => {
+    const course = await draftCourse("Exam, no pages");
+    await saveExam(course, exam(2));
+    expect(await setCourseStatus(course, "live")).toEqual({
+      ok: false,
+      reason: "Add at least one page before setting the course Live.",
+    });
+    expect(await status(course)).toBe("draft");
+  });
+
+  // Refused: an empty exam on a Live course. Checks that saveExam keeps the old exam and the course stays Live (AC-4, R6).
+  it("AC-4 · saving an empty exam on a Live course is refused and the course stays Live", async () => {
+    const course = await courseWithPage("Live, empty save");
+    await saveExam(course, exam(2));
+    await setCourseStatus(course, "live");
+    const before = await getExamForAdmin(course);
+    expect((await saveExam(course, [])).ok).toBe(false);
+    expect(await getExamForAdmin(course)).toEqual(before);
+    expect(await status(course)).toBe("live");
+  });
+
+  // Refused: an invalid exam on a Live course. Checks that saveExam keeps the old exam and the course stays Live (AC-4, R6).
+  it("AC-4 · saving six questions on a Live course is refused and the course stays Live", async () => {
+    const course = await courseWithPage("Live, six questions");
+    await saveExam(course, exam(2));
+    await setCourseStatus(course, "live");
+    const before = await getExamForAdmin(course);
+    expect(await saveExam(course, exam(6))).toEqual({ ok: false, reason: "An exam can have at most 5 questions." });
+    expect(await getExamForAdmin(course)).toEqual(before);
+    expect(await status(course)).toBe("live");
+  });
+
+  // Allowed: a valid exam saved over a Live course's exam. Checks that saveExam replaces it and the course stays Live (AC-4).
+  it("AC-4 · saving a valid exam on a Live course replaces it and the course stays Live", async () => {
+    const course = await courseWithPage("Live, valid save");
+    await saveExam(course, exam(2));
+    await setCourseStatus(course, "live");
+    expect(await saveExam(course, exam(3))).toEqual({ ok: true });
+    expect(await getExamForAdmin(course)).toHaveLength(3);
+    expect(await status(course)).toBe("live");
   });
 });

@@ -79,12 +79,13 @@ export async function updateCourseDetails(id: number, input: { title: string; su
 /** Sets Draft or Live. Going Live checks the course rules first. */
 export async function setCourseStatus(id: number, status: CourseStatus): Promise<RuleResult> {
   return sql.begin(async (tx) => {
-    const [course] = await tx<{ pageCount: number }[]>`
-      select (select count(*)::int from course_pages p where p.course_id = c.id) as "pageCount"
+    const [course] = await tx<{ pageCount: number; questionCount: number }[]>`
+      select (select count(*)::int from course_pages p where p.course_id = c.id) as "pageCount",
+             (select count(*)::int from exam_questions q where q.course_id = c.id) as "questionCount"
       from courses c where c.id = ${id} for update`;
     if (!course) return { ok: false, reason: "Course not found." } as const;
     if (status === "live") {
-      const check = canGoLive(course.pageCount);
+      const check = canGoLive(course.pageCount, course.questionCount);
       if (!check.ok) return check;
     }
     await tx`update courses set status = ${status}, updated_at = now() where id = ${id}`;
@@ -106,13 +107,22 @@ export async function getExamForAdmin(courseId: number): Promise<AdminExamQuesti
   }));
 }
 
-/** Replaces a course's whole exam. Refuses an invalid exam with the rule's reason and keeps the old one. */
+/**
+ * Replaces a course's whole exam. Refuses an invalid exam with the rule's reason and keeps the old one.
+ * A Live course must still pass canGoLive with the new exam, checked before anything is written (R6).
+ */
 export async function saveExam(courseId: number, questions: ExamQuestionInput[]): Promise<RuleResult> {
   return sql.begin(async (tx) => {
-    const [course] = await tx`select id from courses where id = ${courseId} for update`;
+    const [course] = await tx<{ status: CourseStatus; pageCount: number }[]>`
+      select c.status, (select count(*)::int from course_pages p where p.course_id = c.id) as "pageCount"
+      from courses c where c.id = ${courseId} for update`;
     if (!course) return { ok: false, reason: "Course not found." } as const;
     const accepted = acceptExam(questions);
     if (!accepted.ok) return accepted;
+    if (course.status === "live") {
+      const check = canGoLive(course.pageCount, accepted.exam.length);
+      if (!check.ok) return check;
+    }
     await tx`delete from exam_questions where course_id = ${courseId}`;
     for (const [i, q] of accepted.exam.entries()) {
       const [o1, o2, o3, o4] = q.options;

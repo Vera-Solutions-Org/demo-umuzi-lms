@@ -128,6 +128,17 @@ test.describe("admin", () => {
     await page.getByRole("button", { name: "Add page" }).click();
     await expect(page.getByTestId("page-list").getByRole("listitem")).toHaveCount(2);
 
+    // No exam yet, so it can't go Live (AC-4)
+    await page.getByRole("switch", { name: "Live" }).click();
+    await expect(page.getByText("Add an exam before setting the course Live.")).toBeVisible();
+
+    // Write a one-question exam in the editor
+    await page.getByRole("link", { name: "Exam", exact: true }).click();
+    await fillQuestion(page, 1, "Who do you ask if anything is unclear?", ["Nobody", "Your shift lead", "A visitor", "The delivery driver"], 2);
+    await page.getByRole("button", { name: "Save exam" }).click();
+    await expect(page.getByText("Exam saved.")).toBeVisible();
+    await page.getByRole("link", { name: "Food Bank Shift Basics" }).click();
+
     // Go Live
     await page.getByRole("switch", { name: "Live" }).click();
     await expect(page.getByText("The course is Live. Learners can see it now.")).toBeVisible();

@@ -29,3 +29,13 @@
 | T4 | AC-1 | AC-1 · writes a two-question exam, saves it and sees it again after a refresh | No "Exam" link on the admin course page (timed out waiting for it) | 2026-12-13 |
 | T4 | AC-3 | AC-3 · saving an exam with an empty option shows the reason and changes nothing | No "Exam" link on the admin course page (timed out waiting for it) | 2026-12-13 |
 | T4 | AC-2 | AC-2 · the Add question button is disabled at five questions | No "Exam" link on the admin course page (timed out waiting for it) | 2026-12-13 |
+| T5 | AC-4 | AC-4 · refuses a course with pages and no exam | `canGoLive(3, 0)` returned `{ ok: true }` (rule only counted pages) | 2026-12-13 |
+| T5 | AC-4 | AC-4 · accepts a course with pages and a one-question exam | Passed before the change (the old rule accepted any course with pages); its red comes from the refusal test beside it | 2026-12-13 |
+| T5 | AC-4 | AC-4 · a course with an exam but no pages still needs a page first | Passed before the change (the page check came first already); guards the order of the reasons | 2026-12-13 |
+| T5 | AC-4 | AC-4 · a course with pages and no exam stays Draft | `setCourseStatus` returned `{ ok: true }` and set the course Live | 2026-12-13 |
+| T5 | AC-4 | AC-4 · a course with pages and an exam goes Live | Passed before the change; its red comes from the refusal test beside it | 2026-12-13 |
+| T5 | AC-4 | AC-4 · a course with an exam but no pages gets the page reason | Passed before the change (page check unchanged); guards the order of the reasons | 2026-12-13 |
+| T5 | AC-4 | AC-4 · saving an empty exam on a Live course is refused and the course stays Live | Passed before the change: `validExam` already refuses an empty exam; the R6 re-check behind it is the agreed safety net | 2026-12-13 |
+| T5 | AC-4 | AC-4 · saving six questions on a Live course is refused and the course stays Live | Passed before the change: `validExam` already refuses six questions | 2026-12-13 |
+| T5 | AC-4 | AC-4 · saving a valid exam on a Live course replaces it and the course stays Live | Passed before the change; guards that the R6 re-check doesn't block a valid save | 2026-12-13 |
+| T5 | AC-4 | creates a course with rich-text pages, sets it Live, and the learner sees it | "Add an exam before setting the course Live." never shown: the course went Live with no exam | 2026-12-13 |
