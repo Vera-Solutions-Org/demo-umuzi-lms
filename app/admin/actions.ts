@@ -25,6 +25,17 @@ const PageInput = z.object({
     .refine((html) => !isBlankRichText(html), "Write something in the page body."),
 });
 
+// Shape and type only, with generous caps; the exam's limits and its reasons are validExam's (R3).
+const ExamInput = z
+  .array(
+    z.object({
+      question: z.string().max(2_000, "This question is too long."),
+      options: z.array(z.string().max(1_000, "This option is too long.")).max(10, "Check the form and try again."),
+      correctOption: z.number().int("Pick the correct option for each question."),
+    }),
+  )
+  .max(20, "Check the form and try again.");
+
 function firstError(error: z.ZodError): ActionResult {
   return { ok: false, message: error.issues[0]?.message ?? "Check the form and try again." };
 }
@@ -55,6 +66,20 @@ export async function setStatusAction(courseId: number, status: string): Promise
   if (!result.ok) return { ok: false, message: result.reason };
   refresh();
   return { ok: true, message: next === "live" ? "The course is Live. Learners can see it now." : "The course is a Draft. Learners can't see it." };
+}
+
+export async function saveExamAction(
+  courseId: number,
+  questions: { question: string; options: string[]; correctOption: number }[],
+): Promise<ActionResult> {
+  await requirePersona("admin");
+  if (!Id.safeParse(courseId).success) return { ok: false, message: "Course not found." };
+  const parsed = ExamInput.safeParse(questions);
+  if (!parsed.success) return firstError(parsed.error);
+  const result = await courses.saveExam(courseId, parsed.data);
+  if (!result.ok) return { ok: false, message: result.reason };
+  refresh();
+  return { ok: true, message: "Exam saved." };
 }
 
 export async function addPageAction(courseId: number, input: { header: string; bodyHtml: string }): Promise<ActionResult> {

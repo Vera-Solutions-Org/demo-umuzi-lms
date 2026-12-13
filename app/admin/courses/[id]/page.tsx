@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2, ExternalLink, Plus } from "lucide-react";
+import { CheckCircle2, ExternalLink, ListChecks, Plus } from "lucide-react";
 import { BackLink } from "@/components/admin/back-link";
 import { CourseForm } from "@/components/admin/course-form";
 import { PageList } from "@/components/admin/page-list";
@@ -9,7 +9,7 @@ import { StatusSwitch } from "@/components/admin/status-switch";
 import { CourseCover } from "@/components/app/course-cover";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
-import { getCourseForAdmin } from "@/lib/data/courses";
+import { getCourseForAdmin, getExamForAdmin } from "@/lib/data/courses";
 import { formatDate, plural } from "@/lib/format";
 import { requirePersona } from "@/lib/session";
 
@@ -22,6 +22,7 @@ export default async function EditCoursePage({ params }: PageProps<"/admin/cours
   const data = await getCourseForAdmin(id);
   if (!data) notFound();
   const { course, pages } = data;
+  const questionCount = (await getExamForAdmin(id)).length;
 
   return (
     <div className="space-y-6">
@@ -65,6 +66,17 @@ export default async function EditCoursePage({ params }: PageProps<"/admin/cours
         </section>
 
         <aside className="space-y-4">
+          <div className="flex items-center justify-between gap-4 rounded-2xl border bg-card p-5 shadow-xs">
+            <div>
+              <h2 className="text-lg font-semibold">Exam</h2>
+              <p className="text-sm text-muted-foreground">{questionCount > 0 ? plural(questionCount, "question") : "No exam yet"}</p>
+            </div>
+            <Button asChild size="sm" variant="outline" className="h-8 px-3">
+              <Link href={`/admin/courses/${course.id}/exam`}>
+                <ListChecks /> Exam
+              </Link>
+            </Button>
+          </div>
           <div className="rounded-2xl border bg-card p-5 shadow-xs">
             <h2 className="mb-4 text-lg font-semibold">Details</h2>
             <CourseForm key={course.updatedAt.toISOString()} courseId={course.id} initial={{ title: course.title, summary: course.summary }} />

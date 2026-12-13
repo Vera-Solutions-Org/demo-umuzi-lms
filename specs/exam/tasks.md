@@ -123,7 +123,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 **Works when:** an admin writes a two-question exam, saves it and sees it again after a refresh; saving with an empty option shows the reason and nothing changes.
 
 **Reviewer checks:** the action is persona → validation → one data call (R4); the form copies the existing admin page form, not a new pattern; the editor's layout is judged by eye.
-- [ ] done
+- [x] done
 
 ### T5 · A course can't go Live without an exam, and a Live course's exam can't be saved broken
 **Layer:** Domain · DB · BE · **Needs:** T4 · **Tech:** domain rule change · unit test · go-live write counts questions · re-check inside the save transaction · data migration (Live without exam → Draft) · data tests · data-test helper change · browser test changes

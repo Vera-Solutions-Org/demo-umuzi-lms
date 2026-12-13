@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { continueAs, switchPersona } from "./helpers";
+import { continueAs, fillQuestion, switchPersona } from "./helpers";
 
 // One shared, freshly seeded database (e2e/test-server.mjs). Tests run in order, one at a time.
 // These tests create, publish and complete courses, so they never run against a deployed app (BASE_URL).
@@ -151,6 +151,55 @@ test.describe("admin", () => {
     await expect(page.getByText("Add at least one page before setting the course Live.")).toBeVisible();
     await page.reload();
     await expect(page.getByRole("switch", { name: "Live" })).not.toBeChecked();
+  });
+
+  // Allowed: an admin writes a two-question exam. Checks that the exam editor saves it and opens with it again (AC-1).
+  test("AC-1 · writes a two-question exam, saves it and sees it again after a refresh", async ({ page }) => {
+    await continueAs(page, "admin");
+    await page.getByTestId("admin-course-row").filter({ hasText: "Running an Inclusive Event" }).click();
+    await page.getByRole("link", { name: "Exam", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Exam", exact: true })).toBeVisible();
+
+    await fillQuestion(page, 1, "Where should the event be held?", ["Up a flight of stairs", "Somewhere step-free", "At a volunteer's home", "Wherever is cheapest"], 2);
+    await page.getByRole("button", { name: "Add question" }).click();
+    await fillQuestion(page, 2, "Which food options should be labelled?", ["None of them", "Only the desserts", "Vegetarian, vegan and halal", "Only the drinks"], 3);
+    await page.getByRole("button", { name: "Save exam" }).click();
+    await expect(page.getByText("Exam saved.")).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByLabel("Question 1", { exact: true })).toHaveValue("Where should the event be held?");
+    await expect(page.getByLabel("Question 1, option 2", { exact: true })).toHaveValue("Somewhere step-free");
+    await expect(page.getByLabel("Question 1: option 2 is correct")).toBeChecked();
+    await expect(page.getByLabel("Question 2", { exact: true })).toHaveValue("Which food options should be labelled?");
+    await expect(page.getByLabel("Question 2: option 3 is correct")).toBeChecked();
+    await expect(page.getByLabel("Question 3", { exact: true })).toHaveCount(0);
+  });
+
+  // Refused: an empty option. Checks that saving shows the rule's reason and keeps the saved exam unchanged (AC-1, AC-3).
+  test("AC-3 · saving an exam with an empty option shows the reason and changes nothing", async ({ page }) => {
+    await continueAs(page, "admin");
+    await page.getByTestId("admin-course-row").filter({ hasText: "Running an Inclusive Event" }).click();
+    await page.getByRole("link", { name: "Exam", exact: true }).click();
+    await page.getByLabel("Question 2, option 4", { exact: true }).fill("");
+    await page.getByRole("button", { name: "Save exam" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Question 2, option 4 is empty." })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByLabel("Question 2, option 4", { exact: true })).toHaveValue("Only the drinks");
+  });
+
+  // Limit: five questions. Checks that the exam editor lets an admin add up to five questions and no more (AC-2).
+  test("AC-2 · the Add question button is disabled at five questions", async ({ page }) => {
+    await continueAs(page, "admin");
+    await page.getByTestId("admin-course-row").filter({ hasText: "Running an Inclusive Event" }).click();
+    await page.getByRole("link", { name: "Exam", exact: true }).click();
+    const add = page.getByRole("button", { name: "Add question" });
+    for (let n = 3; n <= 5; n++) {
+      await expect(add).toBeEnabled();
+      await add.click();
+      await expect(page.getByLabel(`Question ${n}`, { exact: true })).toBeVisible();
+    }
+    await expect(add).toBeDisabled();
   });
 
   test("reorders pages, and learners read them in the new order", async ({ page }) => {
