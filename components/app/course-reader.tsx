@@ -15,6 +15,8 @@ export type ReaderCourse = {
   slug: string;
   title: string;
   completedAt: string | null;
+  // The stored score; null if not completed, or completed before exams.
+  scorePercent: number | null;
   // bodyHtml is already sanitised on the server.
   pages: { header: string; bodyHtml: string }[];
   // Never the correct options (R8).
@@ -131,7 +133,7 @@ export function CourseReader({ course }: { course: ReaderCourse }) {
               ) : null}
             </div>
 
-            {nav.isLast && <FinishStep slug={course.slug} completedAt={course.completedAt} exam={course.exam} />}
+            {nav.isLast && <FinishStep slug={course.slug} completedAt={course.completedAt} scorePercent={course.scorePercent} exam={course.exam} />}
           </div>
         </div>
       )}

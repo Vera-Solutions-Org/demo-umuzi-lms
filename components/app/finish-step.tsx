@@ -15,7 +15,17 @@ export type ReaderQuestion = { position: number; question: string; options: stri
  * What the learner sees at the end of the last page: the course's exam. Submitting it completes the course.
  * This is the one place that decides how a course ends.
  */
-export function FinishStep({ slug, completedAt, exam }: { slug: string; completedAt: string | null; exam: ReaderQuestion[] }) {
+export function FinishStep({
+  slug,
+  completedAt,
+  scorePercent,
+  exam,
+}: {
+  slug: string;
+  completedAt: string | null;
+  scorePercent: number | null;
+  exam: ReaderQuestion[];
+}) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [pending, startTransition] = useTransition();
 
@@ -24,8 +34,12 @@ export function FinishStep({ slug, completedAt, exam }: { slug: string; complete
       <div className="flex flex-col items-start gap-4 rounded-2xl border border-success/30 bg-success/5 p-6 sm:flex-row sm:items-center">
         <CheckCircle2 className="size-8 shrink-0 text-success" />
         <div className="flex-1">
-          <p className="font-medium">You completed this course on {formatDate(new Date(completedAt))}.</p>
-          <p className="text-sm text-muted-foreground">You can read it again any time.</p>
+          {/* The stored score, never recomputed here (Q2). A completion from before exams has none. */}
+          <p className="font-medium">
+            You completed this course on {formatDate(new Date(completedAt))}
+            {scorePercent !== null ? ` · Score ${scorePercent}%` : "."}
+          </p>
+          <p className="text-sm text-muted-foreground">You can read it again any time. The exam can be taken once.</p>
         </div>
         <Button asChild variant="outline" className="h-10 px-4">
           <Link href="/learn">Back to courses</Link>

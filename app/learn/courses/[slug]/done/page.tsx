@@ -29,6 +29,11 @@ export default async function CourseDonePage({ params }: PageProps<"/learn/cours
           <p className="mt-3 text-muted-foreground">
             Nice work, {learner.name.split(" ")[0]}. Completed on {formatDate(course.completedAt)}.
           </p>
+          {course.scorePercent !== null && (
+            <p className="mt-4 font-serif text-2xl font-semibold" data-testid="exam-score">
+              Score {course.scorePercent}%
+            </p>
+          )}
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Button asChild variant="outline" size="lg" className="h-10 px-5">
               <Link href="/learn">Back to my courses</Link>

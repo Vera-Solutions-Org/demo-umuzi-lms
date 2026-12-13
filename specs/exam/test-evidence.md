@@ -55,3 +55,6 @@
 | T9 | AC-6 | AC-6 · refuses a course with no questions and records no completion | Stub `submitExam` gave an empty reason, not "This course has no exam." | 2026-12-13 |
 | T9 | AC-8 | AC-8 · a second submit with different answers keeps the first score | Stub `submitExam` recorded nothing: first submit returned `{ ok: false }` | 2026-12-13 |
 | T10 | AC-5 | AC-5 · reads one page at a time and completes the course by submitting the exam on the last page | No exam on the last page: 0 question groups, expected 3 | 2026-12-13 |
+| T12 | AC-7 | AC-7 · the done page shows the score of the submitted exam | Done page had no score: "Score 67%" not found | 2026-12-13 |
+| T12 | AC-8 | AC-8 · reopening a submitted course shows its date and score and no Submit button | Completed state showed the date only: "· Score 67%" not found | 2026-12-13 |
+| T12 | AC-7 | AC-7 · a seeded completion with no score shows only its date | Passed before the change (nothing showed a score yet); guards that a score-less completion shows none | 2026-12-13 |

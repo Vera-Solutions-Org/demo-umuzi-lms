@@ -235,7 +235,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 - a seeded completion with no score shows only its date
 
 **Reviewer checks:** the score shown is the stored one, not recomputed in the browser (Q2, R5).
-- [ ] done
+- [x] done
 
 ---
 ## Notes

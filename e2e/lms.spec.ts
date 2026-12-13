@@ -82,6 +82,34 @@ test.describe("learner", () => {
     await expect(card.getByText(/Completed/)).toBeVisible();
   });
 
+  // Allowed: the result after submitting two of three right. Checks that the done page shows the stored score as a percent (AC-7).
+  test("AC-7 · the done page shows the score of the submitted exam", async ({ page }) => {
+    await continueAs(page, "learner");
+    await page.goto("/learn/courses/volunteer-safety-essentials/done");
+    await expect(page.getByText("Course complete", { exact: true })).toBeVisible();
+    await expect(page.getByText("Score 67%")).toBeVisible();
+  });
+
+  // Refused: a second try. Checks that reopening a submitted course shows the date and score, not the exam (AC-8, Q2).
+  test("AC-8 · reopening a submitted course shows its date and score and no Submit button", async ({ page }) => {
+    await continueAs(page, "learner");
+    await page.getByRole("link", { name: /Volunteer Safety Essentials/ }).click();
+    for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByText(/You completed this course on .* · Score 67%/)).toBeVisible();
+    await expect(page.getByTestId("exam")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Submit answers" })).toHaveCount(0);
+  });
+
+  // Limit: a completion from before exams. Checks that the course shows only its completion date, no score and no exam (AC-7, Q2).
+  test("AC-7 · a seeded completion with no score shows only its date", async ({ page }) => {
+    await continueAs(page, "learner");
+    await page.getByRole("link", { name: /Welcome to Launchpad Works/ }).click();
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByText(/You completed this course on/)).toBeVisible();
+    await expect(page.getByText(/Score/)).toHaveCount(0);
+    await expect(page.getByTestId("exam")).toHaveCount(0);
+  });
+
   test("progress isn't saved: leaving or refreshing starts again at page 1", async ({ page }) => {
     await continueAs(page, "learner");
     await page.getByRole("link", { name: /Protecting Personal Information/ }).click();
