@@ -20,3 +20,11 @@
 | T3 | AC-7 | AC-7 · scores a full mark as 100% | Stub returned 0 instead of 100 | 2026-12-14 |
 | T3 | AC-7 | AC-7 · gives no score for zero questions | Stub returned 0 instead of null | 2026-12-14 |
 | T3 | AC-7 | AC-7 · gives no score for counts that can't happen | Stub returned 0 instead of null | 2026-12-14 |
+| T4 | AC-1 | AC-1 · saves an exam and reads it back in order | Stub stored nothing: read back [] instead of three questions | 2026-12-14 |
+| T4 | AC-1 | AC-1 · saving again replaces the old questions | Stub stored nothing: read back [] instead of the new question | 2026-12-14 |
+| T4 | AC-1 | AC-1 · stores the text trimmed | Stub stored nothing: no row to read | 2026-12-14 |
+| T4 | AC-2 | AC-2 · accepts five questions and refuses six, keeping the stored exam | Stub returned ok: true for six questions | 2026-12-14 |
+| T4 | AC-2 | AC-2 · refuses saving no questions on a Live course, so its exam stays | Stub returned ok: true for no questions | 2026-12-14 |
+| T4 | AC-3 | AC-3 · refuses a question with two correct options and stores nothing | Stub returned ok: true for two correct options | 2026-12-14 |
+| T4 | AC-3 | AC-3 · refuses a question with three options and stores nothing | Stub returned ok: true for three options | 2026-12-14 |
+| T4 | AC-1 | AC-1 · refuses a course that doesn't exist and stores nothing | Stub returned ok: true for a missing course | 2026-12-14 |

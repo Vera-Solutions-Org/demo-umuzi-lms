@@ -2,6 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { sql } from "@/lib/db";
 import { canGoLive, slugify, type CourseStatus, type RuleResult } from "@/lib/domain/course";
+import { validateExam, type ExamQuestionInput } from "@/lib/domain/exam";
 import { sanitizeRichText } from "@/lib/domain/rich-text";
 
 // Admin-side reads and writes. Every write is one transaction.
@@ -85,6 +86,27 @@ export async function setCourseStatus(id: number, status: CourseStatus): Promise
       if (!check.ok) return check;
     }
     await tx`update courses set status = ${status}, updated_at = now() where id = ${id}`;
+    return { ok: true } as const;
+  });
+}
+
+/** Saves a course's whole exam, replacing the old one. An invalid exam stores nothing. */
+export async function saveExam(courseId: number, questions: ExamQuestionInput[]): Promise<RuleResult> {
+  return sql.begin(async (tx) => {
+    const [course] = await tx<{ id: number }[]>`select id from courses where id = ${courseId} for update`;
+    if (!course) return { ok: false, reason: "Course not found." } as const;
+
+    const check = validateExam(questions);
+    if (!check.ok) return check;
+
+    await tx`delete from exam_questions where course_id = ${courseId}`;
+    for (const [i, q] of questions.entries()) {
+      await tx`
+        insert into exam_questions (course_id, position, prompt, options, correct_option)
+        values (${courseId}, ${i + 1}, ${q.prompt.trim()}, ${q.options.map((o) => o.text.trim())},
+                ${q.options.findIndex((o) => o.correct)})`;
+    }
+    await tx`update courses set updated_at = now() where id = ${courseId}`;
     return { ok: true } as const;
   });
 }

@@ -100,7 +100,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 
 **Reviewer checks:** the save is one transaction that locks the course and re-checks the rule on the server, and the migration only adds (R2, R5, R6, R12).
 **👤 Needs a person:** the new table and column mean running a database migration; check what it adds before saying yes.
-- [ ] done
+- [x] done
 
 ---
 ## PR 2 · Admins write exams, and Live needs one
