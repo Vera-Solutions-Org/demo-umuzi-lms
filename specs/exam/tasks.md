@@ -74,7 +74,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 - a blank or over-long question or option refused
 
 **Reviewer checks:** each limit is tested on both sides; the counts match AC-2 and AC-3, and the text lengths match the tech design's plain-text assumption (R3, test rule T7).
-- [ ] done
+- [x] done
 
 ### T3 · A score is a whole percentage, every question weighing the same
 **Layer:** Domain · **Needs:** – · **Tech:** calculation rule (no database) · unit test
