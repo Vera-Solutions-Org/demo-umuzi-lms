@@ -14,3 +14,9 @@
 | T2 | AC-3 | refuses a blank option text | Stub returned ok: true for blank and whitespace-only option | 2026-12-14 |
 | T2 | AC-2 | accepts a 300-character question and refuses 301 | Stub returned ok: true for 301 characters | 2026-12-14 |
 | T2 | AC-3 | accepts a 150-character option and refuses 151 | Stub returned ok: true for 151 characters | 2026-12-14 |
+| T3 | AC-7 | AC-7 · scores 0 of 5 as 0% | Passed on the stub (it returns 0; allowed side). Its siblings failed | 2026-12-14 |
+| T3 | AC-7 | AC-7 · rounds 1 of 3 to 33% and 2 of 3 to 67% | Stub returned 0 instead of 33 | 2026-12-14 |
+| T3 | AC-7 | AC-7 · rounds 1 of 8 up to 13% | Stub returned 0 instead of 13 | 2026-12-14 |
+| T3 | AC-7 | AC-7 · scores a full mark as 100% | Stub returned 0 instead of 100 | 2026-12-14 |
+| T3 | AC-7 | AC-7 · gives no score for zero questions | Stub returned 0 instead of null | 2026-12-14 |
+| T3 | AC-7 | AC-7 · gives no score for counts that can't happen | Stub returned 0 instead of null | 2026-12-14 |

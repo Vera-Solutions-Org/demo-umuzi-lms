@@ -11,6 +11,13 @@ export const MAX_OPTION_LENGTH = 150;
 export type ExamOptionInput = { text: string; correct: boolean };
 export type ExamQuestionInput = { prompt: string; options: ExamOptionInput[] };
 
+/** A score is the share of correct answers as a whole percent, every question weighing the same. Null for counts that can't be a score. */
+export function scorePercent(correct: number, total: number): number | null {
+  if (!Number.isInteger(correct) || !Number.isInteger(total)) return null;
+  if (total < 1 || correct < 0 || correct > total) return null;
+  return Math.round((correct / total) * 100);
+}
+
 /** An exam is valid with one to five questions, each with four filled-in options and exactly one correct. */
 export function validateExam(questions: ExamQuestionInput[]): RuleResult {
   if (questions.length < MIN_QUESTIONS || questions.length > MAX_QUESTIONS) {

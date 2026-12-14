@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateExam, type ExamQuestionInput } from "./exam";
+import { scorePercent, validateExam, type ExamQuestionInput } from "./exam";
 
 // Test data: a valid question, with a way to vary one thing at a time.
 function question(overrides: Partial<ExamQuestionInput> = {}): ExamQuestionInput {
@@ -110,5 +110,42 @@ describe("validateExam", () => {
       tooLong[3].text = "o".repeat(151);
       refused(validateExam([question({ options: tooLong })]));
     });
+  });
+});
+
+describe("scorePercent", () => {
+  // Allowed: no answer right. Checks that scorePercent gives 0 (AC-7).
+  it("AC-7 · scores 0 of 5 as 0%", () => {
+    expect(scorePercent(0, 5)).toBe(0);
+  });
+
+  // Allowed: a third and two thirds. Checks that scorePercent rounds to the nearest whole percent (AC-7).
+  it("AC-7 · rounds 1 of 3 to 33% and 2 of 3 to 67%", () => {
+    expect(scorePercent(1, 3)).toBe(33);
+    expect(scorePercent(2, 3)).toBe(67);
+  });
+
+  // Limit: exactly a half percent (12.5%). Checks that scorePercent rounds a half up (AC-7).
+  it("AC-7 · rounds 1 of 8 up to 13%", () => {
+    expect(scorePercent(1, 8)).toBe(13);
+  });
+
+  // Limit: every answer right, on a five-question and a one-question exam. Checks that scorePercent gives 100 (AC-7).
+  it("AC-7 · scores a full mark as 100%", () => {
+    expect(scorePercent(5, 5)).toBe(100);
+    expect(scorePercent(1, 1)).toBe(100);
+  });
+
+  // Refused: an exam with no questions. Checks that scorePercent gives no score instead of dividing by zero (AC-7).
+  it("AC-7 · gives no score for zero questions", () => {
+    expect(scorePercent(0, 0)).toBeNull();
+  });
+
+  // Refused: more correct answers than questions, or negative or fractional counts. Checks that scorePercent gives no score (AC-7).
+  it("AC-7 · gives no score for counts that can't happen", () => {
+    expect(scorePercent(6, 5)).toBeNull();
+    expect(scorePercent(-1, 5)).toBeNull();
+    expect(scorePercent(1.5, 5)).toBeNull();
+    expect(scorePercent(1, 2.5)).toBeNull();
   });
 });

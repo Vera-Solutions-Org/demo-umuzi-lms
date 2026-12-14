@@ -84,7 +84,7 @@ Short meanings only. The full rules and their reasons live in the linked files.
 **Works when:** the rule's tests show 0 of 5 is 0%, 1 of 3 is 33%, 2 of 3 is 67%, 1 of 8 is 13% (a half rounds up) and 5 of 5 is 100%.
 
 **Reviewer checks:** rounding is to the nearest whole percent, as Q3 decided (R3).
-- [ ] done
+- [x] done
 
 ### T4 · Save a course's exam whole, refusing an invalid one
 **Layer:** DB · BE · **Needs:** T2 · **Tech:** new table + migration · new nullable column · check constraints · transaction with row lock · data function · schema steering update · data test
